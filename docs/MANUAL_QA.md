@@ -1,4 +1,4 @@
-# SchneeGlass v0.1 Manual QA Checklist
+# SchneeGlass Manual QA Checklist
 
 このチェックリストは、CIでは完全に代替できない実ユーザー操作と配布artifactの最終確認用です。
 
@@ -33,6 +33,8 @@ This section applies to the currently supported **ad-hoc-signed, not Apple-notar
 - [ ] No user-owned source files are moved, renamed, deleted, overwritten or silently discarded.
 - [ ] Any candidate requiring correction is rebuilt from a fresh exact `main` source. A passing candidate **must not** be automatically published as a GitHub Release.
 - [ ] Future public ad-hoc release follows a separately reviewed publication process under [Issue #520](https://github.com/Lamy210/SchneeGlass/issues/520).
+
+For the active path, use the shared product QA sections 1–13 and 16, the active record in section 17, and the gates in [RELEASE.md](../RELEASE.md#active-v02-ad-hoc-release-path-adr-0011). Sections 0, 14 and 15 are historical signed-workflow requirements only; do not dispatch those workflows. For v1.0, additionally apply the P0/P1 acceptance requirements in [V1.0_RELEASE_ROADMAP.md](V1.0_RELEASE_ROADMAP.md). CI success does not replace the real candidate QA.
 
 ## 0. Candidate identification (historical Developer ID production path)
 
@@ -446,7 +448,7 @@ This section applies to the currently supported **ad-hoc-signed, not Apple-notar
 - [ ] 現行開発macOSでapp iconに二重角丸、意図しない透明縁、欠けがない
 - [ ] Intelを正式サポートする場合はIntel実機または明示した相当検証を追加する
 
-## 14. Signed production candidate — Developer ID path
+## 14. Signed production candidate — Developer ID path (historical, inactive)
 
 Developer ID signing / notarization pipelineは実装済み。このSectionは**実credentialで生成した、そのexact candidate**に対して必須。
 
@@ -470,9 +472,9 @@ Developer ID signing / notarization pipelineは実装済み。このSectionは**
 - [ ] strict schema v1 evidence validationがPASSする
 - [ ] Actions artifactにcredential materialが含まれていない
 
-## 15. Immutable production publication
+## 15. Immutable production publication (historical, inactive)
 
-Manual QAが完了するまで`Publish Production Release`を実行しない。
+旧Developer ID経路の記録。現行Ad-hoc配布では `Publish Production Release` を実行しない。
 
 - [ ] Repository Settingsでrelease immutabilityを有効化済み
 - [ ] `main` branch / ruleset / required CIなどRelease governanceを確認済み
@@ -536,23 +538,33 @@ worst   = 0.059213s
 limit   = 0.500000s
 ```
 
-## 17. Final release record
+## 17. Final release record (active ad-hoc path)
 
-Release時に以下をPR / Release notes / QA recordのいずれかへ残す。
+[RELEASE.md](../RELEASE.md#active-v02-ad-hoc-release-path-adr-0011) が公開順序と承認の正本。本節はoperatorが実機試験・公開証跡を取り違えないための記録一覧であり、新しい承認schemaや自動公開条件ではない。QAは同一候補に対し、各項目を PASS / FAIL / BLOCKED / NOT RUN で記録し、FAIL・BLOCKED・NOT RUN をPASSと扱わない。
 
-- [ ] commit SHA
-- [ ] version / build number
-- [ ] tested macOS versions
-- [ ] artifact SHA-256
-- [ ] canonical CI run
-- [ ] compatibility CI run
-- [ ] AddressSanitizer status
-- [ ] ThreadSanitizer / CodeQL / Snapshot Performance status or release-window evaluation
-- [ ] Production Release Candidate workflow run
-- [ ] Publish Production Release workflow run
-- [ ] manual QA実施者と実施日
-- [ ] immutable Release URL / tag
-- [ ] known limitations
+### 公開前: 候補と実機QA
+
+- [ ] exact current main commit SHA、version / build number
+- [ ] Ad-Hoc Release Candidate の workflow_dispatch run ID、run_attempt=1、artifact ID
+- [ ] outer Actions archive SHA-256 と inner app ZIP SHA-256 を別々に記録。owner QAのbindingは **inner app ZIP** digest
+- [ ] exact source のCanonical CI run / Compatibility CI run、AddressSanitizer status
+- [ ] ThreadSanitizer / CodeQL / Snapshot Performance status or release-window evaluation（対象SHA・実行条件と未確認事項を明記）
+- [ ] macOS 15 / 26それぞれのOS build、CPU architecture、実施者・実施日時、実機/VM区分と未検証の組合せ
+- [ ] active Ad-Hoc candidate QA と共有製品QA (1–13, 16) の結果・証跡・未実施理由
+- [ ] v0.1.1からの移行、設定・復旧、原本非変更の結果。使い捨てfixtureを使用
+- [ ] 日英の起動・表示・VoiceOver・狭いwindow・明暗の確認結果 ([U04棚卸し](LOCALIZATION_COVERAGE.md))。v1.0のS01は [S01実機QA計画](S01_SOAK_QA.md) に従う
+- [ ] #519の管理者検証と#547のowner審査、既知の制約、未解決リスク
+- [ ] 全必須QA完了後のみ、所有者自身が #520 の認証済み未編集commentで当該候補を承認する。comment IDを記録する。botによる代筆・自動承認は不可
+
+mainの変更・候補再生成時はsource/digestに紐づくQAをやり直す。上記の記録を埋めただけでは公開許可にならない。raw path / bookmark / 生ログ / credentialを公開記録に含めない。
+
+### 公開後: 実際の公開が承認され実行された場合のみ
+
+- [ ] Publish Ad-Hoc Release run ID、Release ID / immutable Release URL / tag、tagの解決先commit
+- [ ] 4 assetのIDとSHA-256、公開前後のread-back結果、immutable=true
+- [ ] 失敗・部分成功は成功扱いせず、既存tag/Releaseを自動削除・上書き・再試行しない。所有者によるreconciliationを記録
+
+旧署名済み経路の Production Release Candidate / Publish Production Release run ID は歴史的な配布記録にのみ適用する。現行Ad-hoc経路で要求しない。
 
 ## Release blockerの扱い
 
@@ -562,7 +574,7 @@ Release時に以下をPR / Release notes / QA recordのいずれかへ残す。
 - ownership proofなしのstaging deletion
 - final user-visible fileのRecovery deletion
 - stale stateをauthorityにしたmutation
-- Sandbox / signing / notarization gate failure
+- Sandbox / Hardened Runtime / 現行Ad-hoc署名検証の失敗（旧Developer ID / notarization gateは歴史的経路のみ）
 - config restore結果とUI結果の不一致
 - supported baselineでのlaunch failure
 - candidate workflow identity / source / bundle evidence / checksum不一致
