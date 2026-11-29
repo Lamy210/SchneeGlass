@@ -10,6 +10,9 @@ import sys
 BUNDLE = "SchneeGlassKit_SchneeGlassPresentation.bundle"
 LANGUAGES = ("en", "ja")
 TABLE = "GlassStatus.strings"
+# Preserve the established product term only for this exact menu label.
+JAPANESE_LITERAL_EXCEPTIONS = {"menuGlasses": "Glass"}
+JAPANESE_SCRIPT = re.compile(r"[\u3041-\u3096\u30a1-\u30fa\u3400-\u4dbf\u4e00-\u9fff]")
 SOURCE = (
     pathlib.Path(__file__).resolve().parents[1]
     / "Packages/SchneeGlassKit/Sources/SchneeGlassPresentation/Resources"
@@ -70,6 +73,22 @@ def verify_format_signatures(english, japanese):
             format_signature(value, key, "en") == format_signature(japanese[key], key, "ja"),
             f"Format argument mismatch: {key}",
         )
+
+
+def verify_translation_coverage(english, japanese):
+    """Detect copied English or empty/Latin-only Japanese labels in the current table.
+
+    This is a regression guard, not a linguistic correctness or full UI coverage proof.
+    """
+    require(english.keys() == japanese.keys(), "Source key sets differ")
+    for key, value in english.items():
+        localized = japanese[key]
+        require(bool(value.strip()) and bool(localized.strip()), f"Blank translation: {key}")
+        if localized == JAPANESE_LITERAL_EXCEPTIONS.get(key):
+            continue
+        require(value.strip() != localized.strip(), f"Unchanged translation: {key}")
+        require(JAPANESE_SCRIPT.search(localized) is not None,
+                f"Japanese script missing: {key}")
 
 
 def real_directory(path):
@@ -135,7 +154,7 @@ def verify(app, source=SOURCE):
         actual = read_table(locale_dir / TABLE)
         require(actual == expected[language], f"Packaged translation mismatch: {language}")
 
-    require(expected["en"].keys() == expected["ja"].keys(), "Source key sets differ")
+    verify_translation_coverage(expected["en"], expected["ja"])
     verify_format_signatures(expected["en"], expected["ja"])
     print(f"Verified packaged localization: {len(expected['en'])} keys x 2 languages")
 

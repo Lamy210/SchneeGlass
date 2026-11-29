@@ -1,0 +1,32 @@
+# U04 日英ローカライズの棚卸しと退行防止
+
+Issue #561。対象基準: main `b71c41846be95f6836fdef8937bfb2cc876ec370`。既存のPresentation resource bundleを利用し、権限・設定schema・ファイル操作契約を変えない。
+
+## 今回確認した範囲
+
+| 分類 | 確認した実装 | 結果 |
+| --- | --- | --- |
+| 状態・復旧・検索・コピー | SchneeGlassWorkspaceView / SchneeGlassDesktopGlassView / WorkspaceNotification / PendingCopyRecoveryCenterModel | 主要な画面文言は既存キー。実機の表示と翻訳品質は未確認 |
+| メニュー・設定・起動時の通知 | SchneeGlassApp / DesktopGlassPanelCoordinator / GlassMenuLabels | 主要文言は既存bridge。ブランド・数字・ショートカット等の固定表記は下記 |
+| フォルダ選択 | CompositionRoot / NativeFolderSelector / NativeFolderReconnectSelector | 実アプリはadd/reconnect/recoveryの翻訳済みpromptとmessageを注入。adapterの英語defaultは直接初期化時の互換契約 |
+| アクセシビリティ・メタデータ | GlassInteractiveFileTile / GlassListItemMetadata / DesignSystem | 呼出元で解決した文言を利用。VoiceOver実機読み上げは未確認 |
+| リソース | en/ja GlassStatus.strings | 各330キー、同一キー集合。日英の値が完全一致するキーは0件。日本語文字を含まない値は `menuGlasses = Glass` のみ |
+
+上記は主要経路とリソースの静的棚卸しであり、全UI状態を網羅した監査ではない。動的文字列、AppKit標準ダイアログ、実際の翻訳文脈、キーボード・VoiceOverは実機で確認する。
+
+## 意図的な固定表記
+
+- `menuGlasses` の日本語値 `Glass` は製品内の対象名称として維持する。例外はkeyと完全一致する値の組で管理し、他キーや別の英語値を許容しない。
+- SchneeGlassの製品名、ユーザーが付けたGlass名・ファイル名、SF Symbols名、キーボードショートカット、数値のopacity表示は翻訳対象の英語文章ではない。
+- 起動失敗alertの `OK` は現行の共通表記。実機QAで適切か確認する。
+- NativeFolderSelector等のdefault英語文言は現行CompositionRootの表示経路では使用されない。adapterにPresentationへの依存を追加しない。
+
+## 退行検出
+
+既存 `verify-localization-bundle.py` のsource/packaged一致と書式検証に、日本語文言のcoverage guardを追加する。空白のみの文言、日英同一（外側の空白差を含む）、日本語文字を一切含まない日本語文言は、上記の明示例外を除き拒否する。文字種の検査はヒューリスティックであり、翻訳の意味・品質を保証しない。新しい意図的な例外は理由とkey/valueを同一PRでレビューする。
+
+fixtureはsourceとbundleの両方を同一英語にした場合にも拒否されることを確認する。既存のformat guard、resource bundle検証、File Safety/Architectureは維持する。
+
+## 未完了の実機QA
+
+macOS 15/26の同一候補ZIPを日英それぞれの環境で展開・起動し、狭いwindow・light/dark・復旧/コピー状態・VoiceOver・件数/数値/折返し・ファイル名非翻訳を確認する。未確認ケースをPASSにしない。[Manual QA](MANUAL_QA.md) と [v1.0 roadmap](V1.0_RELEASE_ROADMAP.md) に従う。#561は実機証跡が揃うまでopen維持。
