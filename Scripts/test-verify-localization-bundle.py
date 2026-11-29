@@ -12,6 +12,7 @@ BUNDLE = MODULE["BUNDLE"]
 TABLE = MODULE["TABLE"]
 SIGNATURE = MODULE["format_signature"]
 VERIFY_FORMATS = MODULE["verify_format_signatures"]
+VERIFY_COVERAGE = MODULE["verify_translation_coverage"]
 
 
 class LocalizationBundleTests(unittest.TestCase):
@@ -115,6 +116,43 @@ class LocalizationBundleTests(unittest.TestCase):
             self.write(root, "ja", {"count": "%@件"})
         with self.assertRaisesRegex(ValueError, "Format argument mismatch: count"):
             VERIFY(self.app, self.source)
+
+    def test_copied_english_rejected_even_when_packaged_resources_match_source(self):
+        for root in (self.source, self.resources):
+            self.write(root, "en", {"connected": "Connected"})
+            self.write(root, "ja", {"connected": "Connected"})
+        with self.assertRaisesRegex(ValueError, "Unchanged translation: connected"):
+            VERIFY(self.app, self.source)
+
+    def test_translation_coverage_accepts_japanese_and_exact_product_term(self):
+        VERIFY_COVERAGE(
+            {"connected": "Connected", "menuGlasses": "Glasses", "count": "%lld files"},
+            {"connected": "接続済み", "menuGlasses": "Glass", "count": "%lld件"},
+        )
+
+    def test_translation_coverage_rejects_blank_english_or_japanese(self):
+        for english, japanese in ((" ", "接続済み"), ("Connected", "　")):
+            with self.subTest(english=english, japanese=japanese):
+                with self.assertRaisesRegex(ValueError, "Blank translation"):
+                    VERIFY_COVERAGE({"connected": english}, {"connected": japanese})
+
+    def test_translation_coverage_rejects_same_or_untranslated_japanese(self):
+        for english, japanese, error in (
+            ("Connected", "Connected", "Unchanged translation"),
+            ("Connected", " Connected ", "Unchanged translation"),
+            ("Connected", "Available", "Japanese script missing"),
+            ("Connected", "Available！", "Japanese script missing"),
+            ("Glasses", "Glasses", "Unchanged translation"),
+        ):
+            with self.subTest(english=english, japanese=japanese):
+                with self.assertRaisesRegex(ValueError, error):
+                    VERIFY_COVERAGE({"menuGlasses": english}, {"menuGlasses": japanese})
+
+    def test_product_term_exception_does_not_allow_other_keys_or_values(self):
+        for key, japanese in (("connected", "Glass"), ("menuGlasses", "Other")):
+            with self.subTest(key=key, japanese=japanese):
+                with self.assertRaisesRegex(ValueError, "Japanese script missing"):
+                    VERIFY_COVERAGE({key: "Glasses"}, {key: japanese})
 
     def test_compatible_reordered_formats_and_escaped_percent(self):
         VERIFY_FORMATS(

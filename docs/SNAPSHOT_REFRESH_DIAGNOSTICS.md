@@ -14,3 +14,5 @@ GlassRuntimeSessionがsnapshot readを予約した後からstate生成・stream�
 - successは画面反映・stream受信の証明ではない。bufferingNewestによる中間状態の消失があり得る。p50/p95を算出する際はtrigger/outcome別に分ける。実操作から画面表示までのUI latencyは未計測。
 
 固定カテゴリ、列挙値、数値のみ。ファイル名、パス、ID、bookmarkはログ本文に含めない。OSログの欠落・別プロセス混在・測定overheadに注意し、生ログは公開しない。ネットワーク・追加権限なし。実機ログ取得と性能SLOは未検証。[S01実機QA計画](S01_SOAK_QA.md) の合否を置き換えない。
+
+集計手順は [Snapshot refresh 集計契約](SNAPSHOT_REFRESH_SUMMARY.md) を参照。NDJSON補助モードは実機形式の確認後に利用する。
