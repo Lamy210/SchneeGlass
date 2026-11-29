@@ -250,7 +250,13 @@ GitHub Actionsのrelease/CI supply chainでは、remote action / reusable workfl
 
 ## 10. Release Security
 
-Public stable binaryは最終的に以下を満たす必要があります。
+現行配布は [ADR-0011](docs/adr/0011-adhoc-distribution-without-developer-id.md) と [RELEASE.md](RELEASE.md#active-v02-ad-hoc-release-path-adr-0011) に従う。ad-hoc署名・Apple未公証であることを明示し、exact-main候補の署名/entitlement/Hardened Runtime、SHA-256、手動実機QA、由来と公開履歴、リポジトリ統制、owner-onlyの公開承認およびimmutable Release read-backを確認する。検証用Actions artifactを公開済み製品として扱わず、Appleによる真正性保証を主張しない。Gatekeeperのシステム全体無効化・quarantineの一括削除は要求しない。Developer IDやApple notarizationは現行必須条件ではない。
+
+### Historical signed release policy (inactive)
+
+以下は旧Developer ID署名経路の要件として保持する。現行配布に適用せず、旧workflowを起動しない。
+
+Public stable binaryは旧署名経路では以下を満たす必要があった。
 
 ```text
 Developer ID signed
@@ -261,7 +267,7 @@ Entitlement verified
 Smoke tested
 ```
 
-Developer IDが利用できない場合、unsigned binaryをtrusted stable releaseとして扱いません。
+現行経路でも完全未署名のCI artifactをtrusted releaseとして扱わず、ad-hoc署名をDeveloper ID署名やApple公証と同一視しない。
 
 ## 11. Security Incident
 

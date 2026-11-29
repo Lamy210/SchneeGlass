@@ -1,5 +1,6 @@
 import FileDomain
 import Foundation
+import OSLog
 import SchneeGlassDomain
 
 public enum GlassRuntimeSessionError: Error, Hashable, Sendable {
@@ -8,6 +9,21 @@ public enum GlassRuntimeSessionError: Error, Hashable, Sendable {
 }
 
 public actor GlassRuntimeSession {
+  enum SnapshotRefreshTrigger: String, Sendable {
+    case manual
+    case filesystemEvent
+  }
+
+  enum SnapshotRefreshOutcome: String, Sendable {
+    case success
+    case identityMismatch
+    case failure
+    case discarded
+  }
+
+  typealias SnapshotRefreshReporter =
+    @Sendable (SnapshotRefreshTrigger, SnapshotRefreshOutcome, Duration) -> Void
+
   private enum Lifecycle: Equatable {
     case idle
     case running
@@ -25,6 +41,7 @@ public actor GlassRuntimeSession {
   private let dropPlanning: any DropPlanning
   private let fileCopying: any FileCopying
   private let initialSnapshot: FolderSnapshot
+  private let reportSnapshotRefresh: SnapshotRefreshReporter
 
   private var generation: UInt64
   private var lifecycle: Lifecycle = .idle
@@ -52,6 +69,35 @@ public actor GlassRuntimeSession {
     dropPlanning: any DropPlanning,
     fileCopying: any FileCopying
   ) {
+    let logger = Logger(
+      subsystem: "io.github.lamy210.schneeglass", category: "snapshot-refresh")
+    self.init(
+      seed: seed,
+      eventStreaming: eventStreaming,
+      snapshotReader: snapshotReader,
+      accessController: accessController,
+      dropPlanning: dropPlanning,
+      fileCopying: fileCopying,
+      reportSnapshotRefresh: { trigger, outcome, duration in
+        let components = duration.components
+        let milliseconds =
+          Double(components.seconds) * 1_000 + Double(components.attoseconds) / 1e15
+        logger.notice(
+          "trigger=\(trigger.rawValue, privacy: .public) outcome=\(outcome.rawValue, privacy: .public) elapsed_ms=\(milliseconds, privacy: .public)"
+        )
+      }
+    )
+  }
+
+  init(
+    seed: CreatedGlassRuntimeSeed,
+    eventStreaming: any FileEventStreaming,
+    snapshotReader: any FolderSnapshotReading,
+    accessController: any FolderAccessControlling,
+    dropPlanning: any DropPlanning,
+    fileCopying: any FileCopying,
+    reportSnapshotRefresh: @escaping SnapshotRefreshReporter
+  ) {
     self.configuration = seed.configuration
     self.access = seed.access
     self.eventSubscription = seed.eventSubscription
@@ -61,6 +107,7 @@ public actor GlassRuntimeSession {
     self.dropPlanning = dropPlanning
     self.fileCopying = fileCopying
     self.initialSnapshot = seed.snapshot
+    self.reportSnapshotRefresh = reportSnapshotRefresh
     self.generation = seed.snapshot.generation
   }
 
@@ -107,7 +154,7 @@ public actor GlassRuntimeSession {
       return
     }
 
-    await readSnapshot(waitForExisting: false)
+    await readSnapshot(waitForExisting: false, trigger: .manual)
     if refreshRequiresStop {
       await stop()
     }
@@ -284,7 +331,7 @@ public actor GlassRuntimeSession {
       case .changed, .requiresFullRescan:
         // An event received while a manual read is active still needs a fresh
         // snapshot after that read completes; joining it could lose changes.
-        await readSnapshot(waitForExisting: true)
+        await readSnapshot(waitForExisting: true, trigger: .filesystemEvent)
         if refreshRequiresStop {
           await stopFromEventLoop()
           return
@@ -298,7 +345,9 @@ public actor GlassRuntimeSession {
     }
   }
 
-  private func readSnapshot(waitForExisting: Bool) async {
+  private func readSnapshot(
+    waitForExisting: Bool, trigger: SnapshotRefreshTrigger
+  ) async {
     while isReadingSnapshot {
       guard waitForExisting, !Task.isCancelled, lifecycle == .running, !refreshRequiresStop else {
         return
@@ -323,6 +372,15 @@ public actor GlassRuntimeSession {
       }
     }
 
+    // Measure only a claimed read through its state-production attempt. A coalesced
+    // request, waiting for another read, or rendering by the UI is not measured.
+    let clock = ContinuousClock()
+    let started = clock.now
+    var outcome = SnapshotRefreshOutcome.discarded
+    defer {
+      reportSnapshotRefresh(trigger, outcome, started.duration(to: clock.now))
+    }
+
     generation &+= 1
     do {
       let snapshot = try await snapshotReader.snapshot(
@@ -333,6 +391,7 @@ public actor GlassRuntimeSession {
         return
       }
       stateContinuation?.yield(Self.contentState(for: snapshot))
+      outcome = .success
     } catch let error as FolderSnapshotReadError {
       guard lifecycle == .running else {
         return
@@ -341,12 +400,14 @@ public actor GlassRuntimeSession {
       case .rootIdentityMismatch:
         refreshRequiresStop = true
         stateContinuation?.yield(.unavailable(.replacementDetected))
+        outcome = .identityMismatch
       }
     } catch {
       guard lifecycle == .running else {
         return
       }
       stateContinuation?.yield(.failed(.enumerationFailed))
+      outcome = .failure
     }
   }
 

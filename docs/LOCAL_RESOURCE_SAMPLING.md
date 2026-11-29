@@ -2,6 +2,8 @@
 
 [Issue #589](https://github.com/Lamy210/SchneeGlass/issues/589)の実機測定用。アプリを変更せず、macOS標準のps/lsofを使って指定PIDだけを観測する。ネットワーク通信・sudo・新規entitlement・対象プロセスへのsignal送信は行わない。
 
+実機シナリオと合否の正本は [S01実機QA計画](S01_SOAK_QA.md)。CLIの間隔は5〜3600秒、サンプル数は1〜10000。短時間試験は5秒、長時間試験は60秒を暫定採用する。
+
 ## 実行手順
 
 1. exact-main候補appを通常起動し、Activity MonitorでSchneeGlassのPIDを確認する。使い捨てfolderのみ使用する。
@@ -12,7 +14,7 @@ report="$(mktemp "${TMPDIR:-/tmp}/schneeglass-soak.XXXXXX")" || exit 1
 python3 Scripts/sample-process-resources.py --pid 12345 --interval 60 --samples 31 > "$report"
 ```
 
-24時間相当は --samples 1441。終了コード0と予定行数（header + samples）を確認する。中断・timeout・観測不能・プロセス変更は非0終了であり、残存CSVを完全な結果として扱わない。再起動の計測は別runに分離する。
+5秒間隔30分相当は `--interval 5 --samples 361`、10分相当は `--interval 5 --samples 121`、60秒間隔8時間相当は `--interval 60 --samples 481`、24時間相当は `--interval 60 --samples 1441`。終了コード0と予定行数（header + samples）を確認する。中断・timeout・観測不能・プロセス変更は非0終了であり、残存CSVを完全な結果として扱わない。再起動の計測は別runに分離する。
 
 ## 指標
 
@@ -36,6 +38,8 @@ CSVへPID、実行ファイルpath、folder名、raw lsof、bookmarkは書かな
 ```sh
 python3 Scripts/summarize-process-resources.py --expected-samples 31 --interval 60 < "$report"
 ```
+
+24時間本試験など実観測時間の下限も要求する場合は、集計時に `--minimum-observed-seconds 86400` を追加する（8時間なら28800、30分なら1800）。先頭と末尾のelapsedの差を丸め前の値で比較し、不足なら非0終了・JSONなしとする。サンプル数が揃っていても不足はPASSとしない。観測完了時刻の揺らぎにより名目時間に達しない場合は測定条件を確認し、短い試験をそのまま承認しない。時間チェックは観測gap、計測終了状態、実機QAの証明を代替しない。
 
 終了したrunの行数・順序・列・有限の非負数値・elapsed単調性を厳格に検証する。不完全なCSV、余剰行、文字列混入は非0終了とし集計を出さない。行数が一致することは計測終了コードや証跡の真正性の証明ではない。
 
