@@ -66,5 +66,60 @@ class SnapshotRefreshSummaryTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["record_count"], 2)
 
 
+def log_record(message=None, **overrides):
+    record = {
+        "subsystem": "io.github.lamy210.schneeglass",
+        "category": "snapshot-refresh",
+        "processID": 123,
+        "eventMessage": row().rstrip("\n") if message is None else message,
+        "processImagePath": "/private/synthetic/path",
+    }
+    record.update(overrides)
+    return json.dumps(record) + "\n"
+
+
+class NDJSONSummaryTests(unittest.TestCase):
+    def test_matches_message_summary_without_metadata(self):
+        messages = row() + row("filesystemEvent", "failure", "2.5")
+        raw = "".join(log_record(line) for line in messages.splitlines())
+        result = SUMMARY_NDJSON(io.StringIO(raw), 2, 123)
+        self.assertEqual(result, SUMMARY(io.StringIO(messages), 2))
+        self.assertNotIn("private", json.dumps(result))
+
+    def test_rejects_mixed_origin_and_malformed_records(self):
+        cases = [
+            log_record(processID=456), log_record(processID=True),
+            log_record(subsystem="other"), log_record(category="other"),
+            log_record(message="private path"), log_record(message="NaN"),
+            log_record().rstrip("\n"), "[]\n", "{}\n", "{\n",
+            log_record().replace('"processID": 123', '"processID": 123, "processID": 123'),
+            log_record().replace('"processID": 123', '"processID": NaN'),
+            log_record(processImagePath="x" * 65_536),
+            log_record() + log_record(),
+        ]
+        for raw in cases:
+            with self.subTest(raw=raw[:80]), self.assertRaises(ValueError):
+                SUMMARY_NDJSON(io.StringIO(raw), 1, 123)
+
+    def test_rejects_count_or_pid_mismatch(self):
+        for count, pid in ((2, 123), (0, 123), (1, None), (1, True), (1, -1)):
+            with self.subTest(count=count, pid=pid), self.assertRaises(ValueError):
+                SUMMARY_NDJSON(io.StringIO(log_record()), count, pid)
+
+    def test_cli_does_not_emit_partial_summary_or_raw_metadata(self):
+        args = [sys.executable, str(SCRIPT), "--source", "ndjson",
+                "--pid", "123", "--expected-records", "2"]
+        raw = log_record() + log_record(processID=456, processImagePath="secret-path")
+        result = subprocess.run(args, input=raw, capture_output=True,
+                                text=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("secret-path", result.stderr)
+        result = subprocess.run(args, input=log_record() * 2, capture_output=True,
+                                text=True, timeout=10)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout)["record_count"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
