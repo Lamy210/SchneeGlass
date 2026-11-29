@@ -103,6 +103,23 @@ class NDJSONSummaryTests(unittest.TestCase):
             with self.subTest(raw=raw[:80]), self.assertRaises(ValueError):
                 SUMMARY_NDJSON(io.StringIO(raw), 1, 123)
 
+    def test_stops_reading_at_first_excess_record(self):
+        class BoundedInput(io.StringIO):
+            def __init__(self, body):
+                super().__init__(body)
+                self.calls = 0
+
+            def readline(self, size=-1):
+                self.calls += 1
+                if self.calls > 2:
+                    raise AssertionError("Read continued after excess record")
+                return super().readline(size)
+
+        stream = BoundedInput(log_record() * 3)
+        with self.assertRaisesRegex(ValueError, "Record count mismatch"):
+            SUMMARY_NDJSON(stream, 1, 123)
+        self.assertEqual(stream.calls, 2)
+
     def test_rejects_count_or_pid_mismatch(self):
         for count, pid in ((2, 123), (0, 123), (1, None), (1, True), (1, -1)):
             with self.subTest(count=count, pid=pid), self.assertRaises(ValueError):
