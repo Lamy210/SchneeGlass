@@ -979,14 +979,15 @@ func manualRefreshDoesNotReadDuringCopyAuthorityOrActiveCopy() async throws {
   await fixture.session.stop()
 }
 
+private struct SnapshotRefreshObservation: Sendable {
+  let trigger: GlassRuntimeSession.SnapshotRefreshTrigger
+  let outcome: GlassRuntimeSession.SnapshotRefreshOutcome
+  let duration: Duration
+}
+
 @Test
 func snapshotRefreshDiagnosticsSeparateManualSuccessFailureAndReplacement() async throws {
-  let records = OSAllocatedUnfairLock(
-    initialState: [(
-      GlassRuntimeSession.SnapshotRefreshTrigger,
-      GlassRuntimeSession.SnapshotRefreshOutcome, Duration
-    )]()
-  )
+  let records = OSAllocatedUnfairLock(initialState: [SnapshotRefreshObservation]())
   let snapshot = FolderSnapshot(
     folderIdentity: FolderIdentity(
       resourceIdentifier: nil,
@@ -1000,7 +1001,9 @@ func snapshotRefreshDiagnosticsSeparateManualSuccessFailureAndReplacement() asyn
   let fixture = try makeRuntimeFixture(
     refreshBehaviors: [.fail, .snapshot(snapshot), .replacement]
   ) { trigger, outcome, duration in
-    records.withLock { $0.append((trigger, outcome, duration)) }
+    let observation = SnapshotRefreshObservation(
+      trigger: trigger, outcome: outcome, duration: duration)
+    records.withLock { $0.append(observation) }
   }
   let states = try await fixture.session.start()
   var iterator = states.makeAsyncIterator()
@@ -1021,9 +1024,9 @@ func snapshotRefreshDiagnosticsSeparateManualSuccessFailureAndReplacement() asyn
   await fixture.session.refresh()
 
   let observed = records.withLock { $0 }
-  #expect(observed.map { $0.0 } == [.manual, .manual, .manual])
-  #expect(observed.map { $0.1 } == [.failure, .success, .identityMismatch])
-  #expect(observed.allSatisfy { $0.2 >= .zero })
+  #expect(observed.map(\.trigger) == [.manual, .manual, .manual])
+  #expect(observed.map(\.outcome) == [.failure, .success, .identityMismatch])
+  #expect(observed.allSatisfy { $0.duration >= .zero })
 }
 
 @Test
