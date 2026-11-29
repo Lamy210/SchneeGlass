@@ -1040,3 +1040,35 @@ func snapshotRefreshDiagnosticsSeparateFilesystemEventFromManualRequest() async 
   await fixture.session.stop()
   #expect(triggers.withLock { $0 } == [.filesystemEvent])
 }
+
+@Test
+func snapshotRefreshDiagnosticsDiscardStoppedReadWithoutCountingCoalescedRequest() async throws {
+  let outcomes = OSAllocatedUnfairLock(
+    initialState: [GlassRuntimeSession.SnapshotRefreshOutcome]()
+  )
+  let fixture = try makeRuntimeFixture(
+    refreshBehaviors: [.fail],
+    blockFirstRefresh: true
+  ) { _, outcome, _ in
+    outcomes.withLock { $0.append(outcome) }
+  }
+  let states = try await fixture.session.start()
+  var iterator = states.makeAsyncIterator()
+  _ = await iterator.next()
+  let read = Task { await fixture.session.refresh() }
+  #expect(await waitForSnapshotReads(fixture.snapshotReader, count: 1))
+
+  // This refresh is coalesced while the original read still owns the reader.
+  await fixture.session.refresh()
+  #expect(outcomes.withLock { $0.isEmpty })
+
+  let stop = Task { await fixture.session.stop() }
+  #expect(await waitForWatcherStop(fixture.eventStreaming))
+  fixture.refreshGateContinuation?.finish()
+  await read.value
+  await stop.value
+
+  #expect(await iterator.next() == nil)
+  #expect(outcomes.withLock { $0 } == [.discarded])
+  #expect(await fixture.snapshotReader.callCount() == 1)
+}
