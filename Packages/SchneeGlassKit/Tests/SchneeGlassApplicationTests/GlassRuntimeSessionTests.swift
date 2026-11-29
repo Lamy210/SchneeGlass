@@ -982,8 +982,10 @@ func manualRefreshDoesNotReadDuringCopyAuthorityOrActiveCopy() async throws {
 @Test
 func snapshotRefreshDiagnosticsSeparateManualSuccessFailureAndReplacement() async throws {
   let records = OSAllocatedUnfairLock(
-    initialState: [(GlassRuntimeSession.SnapshotRefreshTrigger,
-      GlassRuntimeSession.SnapshotRefreshOutcome, Duration)]()
+    initialState: [(
+      GlassRuntimeSession.SnapshotRefreshTrigger,
+      GlassRuntimeSession.SnapshotRefreshOutcome, Duration
+    )]()
   )
   let snapshot = FolderSnapshot(
     folderIdentity: FolderIdentity(
