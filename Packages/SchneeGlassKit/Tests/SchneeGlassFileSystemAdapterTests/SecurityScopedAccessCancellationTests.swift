@@ -339,10 +339,42 @@ func refreshedPersistentIdentityCancellationStopsSecurityScopeExactlyOnce() asyn
 @Test
 func scopeBalanceIncludesProvisionalAccessAndCancelledAcquisition() async {
   let url = URL(fileURLWithPath: "/tmp/SchneeGlassScopeDiagnostics", isDirectory: true)
-  let accessor = CancellationSecurityScopedResourceAccessor(
-    url: url,
-    stage: .startAndReturn
-  )
+  let stages: [SecurityScopedAccessCancellationStage] = [
+    .resolve, .startAndReturn, .fingerprint, .persistentIdentity, .createBookmark,
+    .refreshedFingerprint, .refreshedPersistentIdentity,
+  ]
+  for stage in stages {
+    let accessor = CancellationSecurityScopedResourceAccessor(
+      url: url,
+      isStale: true,
+      stage: stage
+    )
+    let balances = OSAllocatedUnfairLock(initialState: [Int]())
+    let coordinator = SecurityScopedAccessCoordinator(
+      resourceAccessor: accessor,
+      runtimeIdentityReader: CancellationRuntimeDirectoryIdentityReader()
+    ) { balance in
+      balances.withLock { $0.append(balance) }
+    }
+
+    await expectSecurityScopedAcquireCancellation(
+      coordinator: coordinator,
+      source: securityScopedCancellationSource(path: url.path)
+    )
+    await coordinator.releaseAll()
+
+    let expected = stage == .resolve ? 0 : 1
+    #expect(balances.withLock { $0 } == (expected == 0 ? [0] : [0, 1, 0]))
+    let counts = await accessor.counts()
+    #expect(counts.starts == expected)
+    #expect(counts.stops == expected)
+  }
+}
+
+@Test
+func scopeBalanceReturnsToZeroAfterPersistentIdentityMismatch() async {
+  let url = URL(fileURLWithPath: "/tmp/SchneeGlassScopeMismatch", isDirectory: true)
+  let accessor = CancellationSecurityScopedResourceAccessor(url: url)
   let balances = OSAllocatedUnfairLock(initialState: [Int]())
   let coordinator = SecurityScopedAccessCoordinator(
     resourceAccessor: accessor,
@@ -350,13 +382,23 @@ func scopeBalanceIncludesProvisionalAccessAndCancelledAcquisition() async {
   ) { balance in
     balances.withLock { $0.append(balance) }
   }
-
-  await expectSecurityScopedAcquireCancellation(
-    coordinator: coordinator,
-    source: securityScopedCancellationSource(path: url.path)
+  let source = FolderSource(
+    bookmarkData: Data([1]),
+    lastKnownPath: url.path,
+    persistentIdentity: PersistentFolderIdentity(
+      volumeUUIDString: "volume-uuid-a",
+      documentIdentifier: 99
+    )
   )
+  do {
+    _ = try await coordinator.acquire(source: source, glassID: GlassID())
+    Issue.record("Expected persistent identity mismatch")
+  } catch let error as FolderAccessError {
+    #expect(error == .resourceReplacementDetected)
+  } catch {
+    Issue.record("Unexpected acquisition failure")
+  }
   await coordinator.releaseAll()
-
   #expect(balances.withLock { $0 } == [0, 1, 0])
   let counts = await accessor.counts()
   #expect(counts.starts == 1)
