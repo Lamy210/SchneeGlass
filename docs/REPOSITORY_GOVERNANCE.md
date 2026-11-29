@@ -1,6 +1,8 @@
 # SchneeGlass Repository Governance
 
-This document defines the repository-side governance required before a production release can be published.
+This document defines the shared repository-side governance required before a public release can be published.
+
+**Active distribution policy:** [ADR-0011](adr/0011-adhoc-distribution-without-developer-id.md) and [RELEASE.md](../RELEASE.md#active-v02-ad-hoc-release-path-adr-0011). Repository protection and release immutability remain mandatory for ad-hoc distribution. Developer ID signing, Apple notarization, the historical `production-release` environment and historical signed publication workflows are not current release prerequisites. Do not dispatch the historical workflows. Track shared governance in [#519](https://github.com/Lamy210/SchneeGlass/issues/519) and current ad-hoc publication in [#520](https://github.com/Lamy210/SchneeGlass/issues/520); #33 concerns the historical signed route.
 
 The release workflows are fail-closed, but they cannot configure GitHub repository administration settings themselves. The canonical configuration is therefore versioned as an importable ruleset recipe and revalidated immediately before publication.
 
@@ -199,7 +201,11 @@ active rule types include:
 
 ## Automated publication gate
 
-`Publish Production Release` reads the current `main` branch summary and the effective active branch rules immediately before promotion.
+For the active ad-hoc path, follow the required evidence and safe order in [RELEASE.md](../RELEASE.md#active-v02-ad-hoc-release-path-adr-0011). The proposed publisher on Draft PR #547 is not an available publication entry point until reviewed and integrated. Read-only validation does not authorize publication. The administrator must verify the exact canonical ruleset and repository immutability; the owner must separately review the publisher's actual credentials, protections and QA evidence. Do not treat a passing branch check as the owner decision.
+
+### Historical signed publication gate (inactive)
+
+The following describes the old implementation, retained for audit only. `Publish Production Release` reads the current `main` branch summary and the effective active branch rules immediately before promotion.
 
 Publication requires all of the following:
 
@@ -222,7 +228,9 @@ Scripts/verify-release-required-checks.sh
 
 The active-rules endpoint reports rules that currently apply to `main`. If required rules disappear, become inactive, or no longer target `main`, production publication fails before Release creation.
 
-## Human-attested governance
+## Historical signed human-attested governance (inactive)
+
+The following input and Environment review apply to the historical signed workflow only. For the current ad-hoc path, use the shared `--verify-only` procedure above and the owner review in RELEASE.md; do not set or use historical workflow inputs.
 
 The read-only publication token can verify effective branch rules but does not replace repository-administration review.
 
@@ -261,7 +269,7 @@ Changes must go through a pull request and must keep Bootstrap CI plus `Release 
 If the desired governance policy changes:
 
 1. change the checked-in recipe and validators in a reviewable PR;
-2. pass Bootstrap CI and Publish Production Release preflight;
+2. pass Bootstrap CI, Release Governance Setup Tests, and the applicable active ad-hoc validation fixtures; do not dispatch historical signed publication workflows;
 3. apply the reviewed change in GitHub Settings or with the administrator helper where its zero-ruleset or sole-active-canonical recovery contract applies;
 4. re-read the effective rules for `main` (prefer `--verify-only` once the canonical ruleset exists);
-5. keep Issue #33 open until the Developer ID signed/notarized immutable v0.2.0 production Release is successfully published and verified.
+5. record administrator verification in #519 and keep it open until its own acceptance criteria are met. #520 remains a separate owner-controlled publication gate; neither issue requires Developer ID signing or Apple notarization under ADR-0011. Do not use historical #33 as a current release blocker.
