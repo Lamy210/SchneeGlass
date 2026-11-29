@@ -9,7 +9,9 @@ import sys
 import unittest
 
 SCRIPT = pathlib.Path(__file__).with_name("summarize-snapshot-refresh.py")
-SUMMARY = runpy.run_path(str(SCRIPT))["summarize"]
+MODULE = runpy.run_path(str(SCRIPT))
+SUMMARY = MODULE["summarize"]
+SUMMARY_NDJSON = MODULE["summarize_ndjson"]
 
 
 def row(trigger="manual", outcome="success", elapsed="1"):
