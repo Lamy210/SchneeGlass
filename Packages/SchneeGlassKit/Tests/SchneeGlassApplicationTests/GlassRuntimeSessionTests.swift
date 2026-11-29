@@ -1,8 +1,10 @@
 import FileDomain
 import Foundation
-import SchneeGlassApplication
 import SchneeGlassDomain
 import Testing
+import os
+
+@testable import SchneeGlassApplication
 
 private enum RuntimeSessionTestError: Error, Sendable {
   case injected
@@ -177,7 +179,8 @@ private func makeRuntimeFixture(
   initialItems: [GlassItem] = [],
   refreshBehaviors: [RuntimeSnapshotReader.Behavior] = [],
   blockCopy: Bool = false,
-  blockFirstRefresh: Bool = false
+  blockFirstRefresh: Bool = false,
+  reportSnapshotRefresh: @escaping GlassRuntimeSession.SnapshotRefreshReporter = { _, _, _ in }
 ) throws -> RuntimeFixture {
   let root = URL(fileURLWithPath: "/tmp/SchneeGlassRuntime", isDirectory: true)
   let configuration = try GlassConfiguration(
@@ -223,7 +226,8 @@ private func makeRuntimeFixture(
       snapshotReader: reader,
       accessController: accessController,
       dropPlanning: dropPlanner,
-      fileCopying: fileCopying
+      fileCopying: fileCopying,
+      reportSnapshotRefresh: reportSnapshotRefresh
     ),
     eventContinuation: eventPair.continuation,
     copyGateContinuation: copyPair?.continuation,
@@ -973,4 +977,66 @@ func manualRefreshDoesNotReadDuringCopyAuthorityOrActiveCopy() async throws {
   #expect(await iterator.next() == .failed(.enumerationFailed))
   #expect(await fixture.snapshotReader.callCount() == 1)
   await fixture.session.stop()
+}
+
+@Test
+func snapshotRefreshDiagnosticsSeparateManualSuccessFailureAndReplacement() async throws {
+  let records = OSAllocatedUnfairLock(
+    initialState: [(GlassRuntimeSession.SnapshotRefreshTrigger,
+      GlassRuntimeSession.SnapshotRefreshOutcome, Duration)]()
+  )
+  let snapshot = FolderSnapshot(
+    folderIdentity: FolderIdentity(
+      resourceIdentifier: nil,
+      standardizedURL: URL(fileURLWithPath: "/tmp/SchneeGlassRuntime", isDirectory: true)
+    ),
+    items: [],
+    isTruncated: false,
+    observedAt: Date(timeIntervalSince1970: 1_700_000_002),
+    generation: 2
+  )
+  let fixture = try makeRuntimeFixture(
+    refreshBehaviors: [.fail, .snapshot(snapshot), .replacement]
+  ) { trigger, outcome, duration in
+    records.withLock { $0.append((trigger, outcome, duration)) }
+  }
+  let states = try await fixture.session.start()
+  var iterator = states.makeAsyncIterator()
+  _ = await iterator.next()
+  #expect(records.withLock { $0.isEmpty })
+
+  await fixture.session.refresh()
+  #expect(await iterator.next() == .failed(.enumerationFailed))
+  await fixture.session.refresh()
+  guard case .empty? = await iterator.next() else {
+    Issue.record("Expected empty refreshed snapshot")
+    await fixture.session.stop()
+    return
+  }
+  await fixture.session.refresh()
+  #expect(await iterator.next() == .unavailable(.replacementDetected))
+  #expect(await iterator.next() == nil)
+  await fixture.session.refresh()
+
+  let observed = records.withLock { $0 }
+  #expect(observed.map { $0.0 } == [.manual, .manual, .manual])
+  #expect(observed.map { $0.1 } == [.failure, .success, .identityMismatch])
+  #expect(observed.allSatisfy { $0.2 >= .zero })
+}
+
+@Test
+func snapshotRefreshDiagnosticsSeparateFilesystemEventFromManualRequest() async throws {
+  let triggers = OSAllocatedUnfairLock(
+    initialState: [GlassRuntimeSession.SnapshotRefreshTrigger]()
+  )
+  let fixture = try makeRuntimeFixture(refreshBehaviors: [.fail]) { trigger, _, _ in
+    triggers.withLock { $0.append(trigger) }
+  }
+  let states = try await fixture.session.start()
+  var iterator = states.makeAsyncIterator()
+  _ = await iterator.next()
+  fixture.eventContinuation.yield(.requiresFullRescan)
+  #expect(await iterator.next() == .failed(.enumerationFailed))
+  await fixture.session.stop()
+  #expect(triggers.withLock { $0 } == [.filesystemEvent])
 }
