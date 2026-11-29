@@ -3,6 +3,7 @@ import SchneeGlassApplication
 import SchneeGlassDomain
 import SchneeGlassPOSIXSupport
 import Testing
+import os
 
 @testable import SchneeGlassFileSystemAdapter
 
@@ -333,4 +334,62 @@ func refreshedPersistentIdentityCancellationStopsSecurityScopeExactlyOnce() asyn
   let counts = await accessor.counts()
   #expect(counts.persistentIdentities == 2)
   #expect(counts.stops == 1)
+}
+
+@Test
+func scopeBalanceIncludesProvisionalAccessAndCancelledAcquisition() async {
+  let url = URL(fileURLWithPath: "/tmp/SchneeGlassScopeDiagnostics", isDirectory: true)
+  let accessor = CancellationSecurityScopedResourceAccessor(
+    url: url,
+    stage: .startAndReturn
+  )
+  let balances = OSAllocatedUnfairLock(initialState: [Int]())
+  let coordinator = SecurityScopedAccessCoordinator(
+    resourceAccessor: accessor,
+    runtimeIdentityReader: CancellationRuntimeDirectoryIdentityReader()
+  ) { balance in
+    balances.withLock { $0.append(balance) }
+  }
+
+  await expectSecurityScopedAcquireCancellation(
+    coordinator: coordinator,
+    source: securityScopedCancellationSource(path: url.path)
+  )
+  await coordinator.releaseAll()
+
+  #expect(balances.withLock { $0 } == [0, 1, 0])
+  let counts = await accessor.counts()
+  #expect(counts.starts == 1)
+  #expect(counts.stops == 1)
+}
+
+@Test
+func scopeBalanceReportsIndependentHandlesAndIgnoresDuplicateRelease() async throws {
+  let url = URL(fileURLWithPath: "/tmp/SchneeGlassScopeBalance", isDirectory: true)
+  let accessor = CancellationSecurityScopedResourceAccessor(url: url)
+  let balances = OSAllocatedUnfairLock(initialState: [Int]())
+  let coordinator = SecurityScopedAccessCoordinator(
+    resourceAccessor: accessor,
+    runtimeIdentityReader: CancellationRuntimeDirectoryIdentityReader()
+  ) { balance in
+    balances.withLock { $0.append(balance) }
+  }
+  let source = securityScopedCancellationSource(path: url.path)
+  do {
+    let first = try await coordinator.acquire(source: source, glassID: GlassID())
+    let second = try await coordinator.acquire(source: source, glassID: GlassID())
+    await coordinator.release(handleID: first.handle.id)
+    await coordinator.release(handleID: first.handle.id)
+    await coordinator.releaseAll()
+    await coordinator.release(handleID: second.handle.id)
+    await coordinator.releaseAll()
+
+    #expect(balances.withLock { $0 } == [0, 1, 2, 1, 0])
+    let counts = await accessor.counts()
+    #expect(counts.starts == 2)
+    #expect(counts.stops == 2)
+  } catch {
+    await coordinator.releaseAll()
+    throw error
+  }
 }

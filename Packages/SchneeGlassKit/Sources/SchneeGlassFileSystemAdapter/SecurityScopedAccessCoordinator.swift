@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SchneeGlassApplication
 import SchneeGlassDomain
 import SchneeGlassPOSIXSupport
@@ -98,20 +99,31 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
 
   private let resourceAccessor: any SecurityScopedResourceAccessing
   private let runtimeIdentityReader: any RuntimeDirectoryIdentityReading
+  private let reportScopeBalance: @Sendable (Int) -> Void
   private var activeAccesses: [UUID: ActiveAccess] = [:]
+  private var scopeBalance = 0
 
   public init() {
     self.resourceAccessor = FoundationSecurityScopedResourceAccessor()
     self.runtimeIdentityReader = POSIXRuntimeDirectoryIdentityReader()
+    let logger = Logger(
+      subsystem: "io.github.lamy210.schneeglass", category: "security-scope-lifecycle")
+    self.reportScopeBalance = { balance in
+      logger.notice("scope_balance=\(balance, privacy: .public)")
+    }
+    logger.notice("scope_balance=0")
   }
 
   init(
     resourceAccessor: any SecurityScopedResourceAccessing,
     runtimeIdentityReader: any RuntimeDirectoryIdentityReading =
-      POSIXRuntimeDirectoryIdentityReader()
+      POSIXRuntimeDirectoryIdentityReader(),
+    reportScopeBalance: @escaping @Sendable (Int) -> Void = { _ in }
   ) {
     self.resourceAccessor = resourceAccessor
     self.runtimeIdentityReader = runtimeIdentityReader
+    self.reportScopeBalance = reportScopeBalance
+    reportScopeBalance(0)
   }
 
   public func acquire(
@@ -137,6 +149,8 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       try Task.checkCancellation()
       throw FolderAccessError.accessDenied
     }
+    scopeBalance += 1
+    reportScopeBalance(scopeBalance)
     try await checkCancellationWhileAccessing(resolved.url)
 
     let actualRuntimeDirectoryIdentity = await runtimeIdentityReader.identity(for: resolved.url)
@@ -149,7 +163,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       do {
         actualFingerprint = try await resourceAccessor.fingerprint(for: resolved.url)
       } catch is CancellationError {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw CancellationError()
       } catch {
         try await checkCancellationWhileAccessing(resolved.url)
@@ -164,7 +178,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
     do {
       actualPersistentIdentity = try await resourceAccessor.persistentIdentity(for: resolved.url)
     } catch is CancellationError {
-      await resourceAccessor.stopAccessing(resolved.url)
+      await stopObservedAccess(resolved.url)
       throw CancellationError()
     } catch {
       try await checkCancellationWhileAccessing(resolved.url)
@@ -172,7 +186,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       // Restart-safe metadata is supplemental when no persisted proof exists. If a previous
       // configuration did persist such proof, inability to re-observe it must fail closed.
       if source.persistentIdentity != nil {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw FolderAccessError.bookmarkResolutionFailed
       }
       actualPersistentIdentity = nil
@@ -186,7 +200,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       expected: source.persistentIdentity,
       actual: actualPersistentIdentity
     ) {
-      await resourceAccessor.stopAccessing(resolved.url)
+      await stopObservedAccess(resolved.url)
       throw FolderAccessError.bookmarkResolutionFailed
     }
 
@@ -194,7 +208,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       expected: source.persistentIdentity,
       actual: actualPersistentIdentity
     ) {
-      await resourceAccessor.stopAccessing(resolved.url)
+      await stopObservedAccess(resolved.url)
       throw FolderAccessError.resourceReplacementDetected
     }
 
@@ -204,11 +218,11 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
       do {
         refreshedBookmark = try await resourceAccessor.createBookmark(for: resolved.url)
       } catch is CancellationError {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw CancellationError()
       } catch {
         try await checkCancellationWhileAccessing(resolved.url)
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw FolderAccessError.bookmarkResolutionFailed
       }
       try await checkCancellationWhileAccessing(resolved.url)
@@ -224,11 +238,11 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
         try await checkCancellationWhileAccessing(resolved.url)
 
         guard let refreshedRuntimeDirectoryIdentity else {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.bookmarkResolutionFailed
         }
         guard refreshedRuntimeDirectoryIdentity == actualRuntimeDirectoryIdentity else {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.resourceReplacementDetected
         }
       } else if actualFingerprint?.resourceIdentifier != nil {
@@ -236,11 +250,11 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
         do {
           refreshedFingerprint = try await resourceAccessor.fingerprint(for: resolved.url)
         } catch is CancellationError {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw CancellationError()
         } catch {
           try await checkCancellationWhileAccessing(resolved.url)
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.bookmarkResolutionFailed
         }
         try await checkCancellationWhileAccessing(resolved.url)
@@ -249,7 +263,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
           expected: actualFingerprint,
           actual: refreshedFingerprint
         ) {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.bookmarkResolutionFailed
         }
 
@@ -257,7 +271,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
           expected: actualFingerprint,
           actual: refreshedFingerprint
         ) {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.resourceReplacementDetected
         }
       }
@@ -268,12 +282,12 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
           for: resolved.url
         )
       } catch is CancellationError {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw CancellationError()
       } catch {
         try await checkCancellationWhileAccessing(resolved.url)
         if actualPersistentIdentity != nil {
-          await resourceAccessor.stopAccessing(resolved.url)
+          await stopObservedAccess(resolved.url)
           throw FolderAccessError.bookmarkResolutionFailed
         }
         refreshedPersistentIdentity = nil
@@ -284,7 +298,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
         expected: actualPersistentIdentity,
         actual: refreshedPersistentIdentity
       ) {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw FolderAccessError.bookmarkResolutionFailed
       }
 
@@ -292,7 +306,7 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
         expected: actualPersistentIdentity,
         actual: refreshedPersistentIdentity
       ) {
-        await resourceAccessor.stopAccessing(resolved.url)
+        await stopObservedAccess(resolved.url)
         throw FolderAccessError.resourceReplacementDetected
       }
 
@@ -342,22 +356,31 @@ public actor SecurityScopedAccessCoordinator: FolderAccessControlling {
     guard let activeAccess = activeAccesses.removeValue(forKey: handleID) else {
       return
     }
-    await resourceAccessor.stopAccessing(activeAccess.url)
+    await stopObservedAccess(activeAccess.url)
   }
 
   public func releaseAll() async {
     let active = Array(activeAccesses.values)
     activeAccesses.removeAll(keepingCapacity: false)
     for access in active {
-      await resourceAccessor.stopAccessing(access.url)
+      await stopObservedAccess(access.url)
     }
+  }
+
+  // Count completed start/stop calls, including provisional access during acquisition.
+  // Actor reentrancy can interleave other operations while the accessor is suspended.
+  // Do not decrement before the stop call returns, or treat this as an OS resource count.
+  private func stopObservedAccess(_ url: URL) async {
+    await resourceAccessor.stopAccessing(url)
+    scopeBalance -= 1
+    reportScopeBalance(scopeBalance)
   }
 
   private func checkCancellationWhileAccessing(_ url: URL) async throws {
     do {
       try Task.checkCancellation()
     } catch {
-      await resourceAccessor.stopAccessing(url)
+      await stopObservedAccess(url)
       throw error
     }
   }
