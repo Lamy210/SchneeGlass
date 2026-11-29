@@ -38,6 +38,13 @@ log stream --level default --predicate 'subsystem == "io.github.lamy210.schneegl
 
 初期化時の0、監視登録成功後、native stop/invalidate/releaseとstream finish後の `active_watchers` 件数だけを出力する。イベント受信ごとのログや定期polling、ファイル名・path・ID・bookmarkの出力は行わない。duplicate stopは件数の変化を報告しない。監視の登録/解放数はFileEventHubが管理する登録済みセッション数であって、OS内部の実リソース全数やsecurity scope数ではない。既知の使い捨てGlassを順次開閉して件数変化と0への復帰を照合する。ログ欠落・途中起動・別プロセス混入は完全な証跡として扱わない。raw logは公開せず人が確認した集計のみを記録する。実機ログ取得は未検証。
 
+### その他のローカル診断
+
+- [Security Scope](SECURITY_SCOPE_DIAGNOSTICS.md): coordinatorの完了start/stop残高。
+- [Snapshot refresh](SNAPSHOT_REFRESH_DIAGNOSTICS.md): read予約後からstate生成・yield試行までの処理時間。UI描画時間は含まない。
+
+各ログは実機で取得・確認する。これらの部分計測だけではUI latencyやOS内部のリソース総数、S01の合否を証明しない。
+
 ## 3. 合否
 
 - FAIL: crash/hang、意図しないmutation、原本喪失、権限逸脱、誤ったfolder identity、復旧不能、確認された監視/アクセス解放不均衡。
