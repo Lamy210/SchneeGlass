@@ -1,6 +1,6 @@
 # S01 Workspace state delivery 集計契約
 
-Issue #589。PR #645で提案中のworkspace-state-delivery診断メッセージを扱う独立した補助CLI。producerのmain統合と実機ログ互換性確認までは合成fixtureのみを検証する。既存Snapshot refresh集計と入力・出力を混同しない。
+Issue #589。PR #645で統合したworkspace-state-delivery診断メッセージを扱う独立した補助CLI（#646で統合）。macOS CIの合成fixtureは成功したが、実機ログ互換性は未確認。既存Snapshot refresh集計と入力・出力を混同しない。
 
 ## 入力
 
