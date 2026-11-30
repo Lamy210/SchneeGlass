@@ -380,28 +380,28 @@ struct DesktopGlassSurface: View {
 
     case .empty:
       let presentation = DesktopGlassEmptyPresentation.make(locale: locale)
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        Spacer()
+      DesktopGlassAdaptiveStatus {
         SchneeGlassStateMessage(
           systemImage: "tray.and.arrow.down",
           title: presentation.title,
           detail: presentation.detail,
           detailAlignment: .center
         )
-        Spacer()
+      } action: {
+        EmptyView()
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
 
     case .unavailable(let reason):
       let presentation = GlassUnavailablePresentation.make(for: reason, locale: locale)
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        Spacer()
+      DesktopGlassAdaptiveStatus {
         SchneeGlassStateMessage(
           systemImage: "externaldrive.badge.exclamationmark",
           title: presentation.title,
           detail: presentation.detail,
           detailAlignment: .center
         )
+      } action: {
         if DesktopGlassReconnectMenuPolicy.isEnabled(
           for: entry.contentState,
           canReconnectSource: canReconnectSource
@@ -412,7 +412,6 @@ struct DesktopGlassSurface: View {
           )
           .buttonStyle(.borderedProminent)
         }
-        Spacer()
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -423,14 +422,14 @@ struct DesktopGlassSurface: View {
       let presentation = GlassContentFailurePresentation.make(
         for: error, locale: locale, canRetryNow: canRetryNow
       )
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        Spacer()
+      DesktopGlassAdaptiveStatus {
         SchneeGlassStateMessage(
           systemImage: "arrow.clockwise.circle",
           title: presentation.title,
           detail: presentation.detail,
           detailAlignment: .center
         )
+      } action: {
         if canRetryNow {
           Button(
             GlassLocalizedText.refreshFiles.resolve(locale: locale),
@@ -438,7 +437,6 @@ struct DesktopGlassSurface: View {
           )
           .buttonStyle(.borderedProminent)
         }
-        Spacer()
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -563,7 +561,7 @@ struct DesktopGlassSurface: View {
       Rectangle()
         .fill(.black.opacity(0.12))
 
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
+      let message = VStack(spacing: SchneeGlassSpacing.controlGroup) {
         if showsProgress {
           ProgressView()
             .controlSize(.small)
@@ -583,15 +581,23 @@ struct DesktopGlassSurface: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         }
+      }
 
+      Group {
         if let onCancelCopy {
-          Button(
-            GlassLocalizedText.cancelCopy.resolve(locale: locale),
-            role: .cancel, action: onCancelCopy
-          )
-          .buttonStyle(.bordered)
-          .controlSize(.small)
-          .accessibilityLabel(GlassLocalizedText.cancelCopy.resolve(locale: locale))
+          DesktopGlassAdaptiveStatus {
+            message
+          } action: {
+            Button(
+              GlassLocalizedText.cancelCopy.resolve(locale: locale),
+              role: .cancel, action: onCancelCopy
+            )
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel(GlassLocalizedText.cancelCopy.resolve(locale: locale))
+          }
+        } else {
+          message
         }
       }
       .padding(SchneeGlassPadding.desktopOverlayContent)
