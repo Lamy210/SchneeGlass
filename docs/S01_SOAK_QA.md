@@ -22,7 +22,15 @@ Status: Proposed — 試験未実施・SLO未承認。Issue #589 と v1.0ロー�
 
 既存folderを入力する引数はなく、毎回新しいprivate temporary rootを作る。ファイルは固定名・合成内容のみ、排他的createで上書きしない。途中失敗時は非0終了・成功JSONなしで止まり、部分生成物を自動削除しない。rootを含むJSONはローカル専用とし公開証跡にはfolder件数・profileのみを転記する。一時rootの寿命はOSに依存するため長時間試験前に確認する。アプリの設定・bookmark・実データ・権限は変更しない。
 
-これは準備ツールであり、ファイルの事前事後同一性、アプリの選択・監視、burst操作、実機QA、性能SLO達成を証明しない。事後確認と手動の試験は従来どおり必要。
+### 合成ファイルの事前・事後検証
+
+生成直後と試験終了後、書き込み・copy・burst等が停止している状態で、同じroot・事前に決めたGlass数・profileを指定する。
+
+`python3 Scripts/verify-soak-fixtures.py --root "$fixture_root" --glasses 16 --profile mixed`
+
+生成された固定名・固定内容と独立に照合する。rootおよび各folderはprivate mode 0700・実行user所有を要求し、指定rootの最終要素とその配下をsymlinkとして開かない。directory fdを基準にし、予期しない名前、欠損、余剰（.DS_Store含む）、非regular file、hardlink、内容違い、観測中の一部metadata変更を拒否する。大きなファイルはsizeで拒否し、読み取りも期待長+1 byteに制限する。書き込み・削除・修復は行わず、失敗時は非0終了・成功JSONなし。成功JSONにはroot/path/filenameを含めず、profile・Glass数・総件数・期待状態との一致のみを出力する。
+
+実ユーザーのfolderは指定しない。prefixやmodeの検査はrootの真正性を証明せず、親パスのsymlinkや全raceを排除しない。読取によるatime等のOS側metadata変化はあり得る。これは静止時点の合成ファイル名・内容・一部属性の照合であって、事前事後のinode同一性、試験中の一時的変更後の復元、全metadata、コピー先の完全性、全File Safetyを証明しない。burstで意図した変更を加える場合は操作の記録と期待する最終状態を別途確認し、本来のfixtureと一致させるための自動削除・修復は行わない。失敗原因（アプリ、OS、試験操作、観測失敗）を人が調査し、成功扱いしない。実機QA・性能SLOは従来どおり別途必要。
 
 予定サンプル数は「予定秒数 ÷ 観測間隔 + 1」。既存CLIは5〜3600秒・1〜10000 samplesのみ対応する。1秒のps/lsof観測は要求しない。実経過時間・計測間隔の欠損は集計で別途確認し、サンプル数だけで所定時間の観測を証明しない。過度な遅延や計測負荷は記録してレビューし、睡眠による観測欠損を正常なidleデータと混ぜない。プロセス再起動時は新runに分ける。
 

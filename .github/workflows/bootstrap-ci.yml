@@ -194,6 +194,9 @@ jobs:
       - name: S01 disposable folder fixtures
         run: python3 Scripts/test-create-soak-fixtures.py
 
+      - name: S01 disposable folder integrity fixtures
+        run: python3 Scripts/test-verify-soak-fixtures.py
+
       - name: Local resource sampling fixtures
         run: python3 Scripts/test-sample-process-resources.py
 
