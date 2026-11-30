@@ -22,8 +22,8 @@ Status: Proposed — 試験未実施・SLO未承認。Issue #589 と v1.0ロー�
 
 - exact candidate source SHA、Actions run/artifact ID、内側ZIP SHA-256、version/build、OS build、CPU architecture、RAM、表示環境、言語。
 - fixture種別と件数、Glass数、各操作の回数・開始終了、計測条件、予定/実サンプル数、実経過時間、最大観測gap、計測プロセスの終了状態。
-- CPU/RSS/FDのmin/median/p95/maxと前後窓差分。観測間隔の欠損および測定overheadを区別する。
-- watcher数、security scope acquire/release、UI latency p50/p95、physical footprintは既存ps/lsofサンプラーの対象外。実測方法を確立し、未計測ならNOT RUNまたはBLOCKEDと明記する。UI latencyは操作開始から最終表示反映までのmonotonic elapsedとし、操作種別を混合しない。
+- CPU/RSS/FDのmin/median/p95/maxと前後窓差分。Physical Footprintは別runの整数bytesのmin/p50/p95/max・前後窓p50差（nearest-rank）として記録する。両runの開始時刻・終了状態・実観測span・gap・負荷条件を別々に記録し、同時刻の値や同じmedian定義とみなさない。観測間隔の欠損および測定overheadを区別する。
+- Watcher登録数、Security Scope残高、Snapshot readとWorkspace state deliveryの各部分時間、Physical Footprintはps/lsofサンプラーの対象外。下記の独立計測方法を使用する。未計測ならNOT RUNまたはBLOCKED。UI latencyは操作開始から最終表示反映までのmonotonic elapsedとし、操作種別を混合しない。部分計測をUI latencyの代替にしない。
 - crash/hang、復旧結果、ファイルの原本非変更、意図しない上書き/削除の有無、未解決リスク。使い捨てfixtureの事前/事後状態を比較する。
 
 公開証跡に絶対path、実ファイル名、raw bookmark、PID、raw CSVを含めない。ローカル計測は [LOCAL_RESOURCE_SAMPLING.md](LOCAL_RESOURCE_SAMPLING.md) の既存ツールを使用する。
@@ -43,8 +43,29 @@ log stream --level default --predicate 'subsystem == "io.github.lamy210.schneegl
 - [Security Scope](SECURITY_SCOPE_DIAGNOSTICS.md): coordinatorの完了start/stop残高。
 - [Snapshot refresh](SNAPSHOT_REFRESH_DIAGNOSTICS.md): read予約後からstate生成・yield試行までの処理時間。UI描画時間は含まない。
 - [Workspace state delivery](WORKSPACE_STATE_DELIVERY_DIAGNOSTICS.md): stateのyield直前からMainActor上でのWorkspace Model反映完了まで。実描画・操作全体の時間は含まない。
+- [Snapshot refresh集計](SNAPSHOT_REFRESH_SUMMARY.md) / [Workspace state delivery集計](WORKSPACE_STATE_DELIVERY_SUMMARY.md): 別カテゴリごとに独立した入力・集計を使用する。
+- [Physical Footprint計測・集計](PHYSICAL_FOOTPRINT_SAMPLING.md): macOS SDKのread-only probe。既存ps/lsofとは別runで同じシナリオを再現する。
 
 各ログは実機で取得・確認する。これらの部分計測だけではUI latencyやOS内部のリソース総数、S01の合否を証明しない。
+
+### 固定時間シナリオの実行と証跡照合
+
+下表は各runで独立して設定する値。各サンプラーの正常終了を先に確認し、集計器に同じ予定件数・間隔・最低観測秒数を明示する。観測開始から終了までの実際のspanはサンプラーごとに異なり、予定件数だけでは時間を満たしたことにならない。
+
+| run | interval / wait (秒) | expected samples | minimum observed seconds |
+| --- | ---: | ---: | ---: |
+| idle baseline（warmup後） | 5 | 361 | 1800 |
+| burst | 5 | 121 | 600 |
+| 予備soak | 60 | 481 | 28800 |
+| 本soak | 60 | 1441 | 86400 |
+
+CPU/RSS/FDの集計: `python3 Scripts/summarize-process-resources.py --expected-samples 1441 --interval 60 --minimum-observed-seconds 86400 < "$resource_csv"`。Physical Footprintは別runで `python3 Scripts/summarize-physical-footprint.py --expected-samples 1441 --interval 60 --minimum-observed-seconds 86400 < "$footprint_csv"`。これは本soakの例であり、別シナリオは表の値に置換する。lifecycle等の可変時間シナリオは操作数・待機・予定件数・最低観測秒数を事前記録する。
+
+- resource samplerは観測開始に次回をanchorし、footprint probeは観測完了後に待つ。時刻原点・観測overheadが異なるため値の時系列をjoinしない。同一候補、同一OS/build、同一fixture、同一Glass数、同等の操作負荷を記録して比較する。
+- 不足時間、非0終了、余剰/欠損行、対象終了・変更はそのrunをBLOCKEDとする。最低観測時間を引き下げて本試験をPASSとしない。観測負荷やgapの原因を調べ、条件を変える場合は明示し新runを行う。
+- ログは対象プロセス・試験区間・カテゴリを人が独立して確認する。SnapshotとWorkspaceの集計件数・p95は別々に記録し、p95の加算によるUI end-to-end推定をしない。bufferで失われたstateや欠落ログの数はこれらの集計から証明できない。
+- 実UI latencyは実機上で操作・観測方法・表示完了の定義を事前に合意し、同一条件で観測する。未定義・未測定ならBLOCKED。実描画・長時間耐久性・数値予算の承認はCI fixture成功とは別。
+- 公開するのは確認者、候補識別子、条件、集計、PASS/FAIL/BLOCKED/NOT RUN、理由と残リスクのみ。raw CSV、raw unified log、PID、path、bookmarkは公開しない。
 
 ## 3. 合否
 

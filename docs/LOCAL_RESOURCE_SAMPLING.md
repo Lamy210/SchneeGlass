@@ -29,7 +29,7 @@ PID、起動時刻、実行ファイル名を観測前後およびサンプル�
 
 CSVへPID、実行ファイルpath、folder名、raw lsof、bookmarkは書かない。raw結果は公開repoへcommitしない。共有する場合は人がレビューした集計のみ。exact-main SHA、artifact digest、OS build/CPU、Glass数、操作開始終了、完了/中断を別途記録する。
 
-監視件数・UI latency・physical footprint・sleep/wakeの動作自体はこのツールでは測定しない。#589の別手順で実測する。観測のoverheadも区別して評価する。数値SLOは未確定。macOS実機のSchneeGlass smoke testと長時間試験が必要。Canonical CIには使い捨ての /bin/sleep 子プロセスを用いる実ps/lsof smoke fixtureがあり、SchneeGlass以外を拒否する本番既定動作・実コマンド形式・FD集計・同一性検証を確認する。これはアプリ実機QAやOSのスリープ復帰試験とは異なる。
+監視件数・UI latency・physical footprint・sleep/wakeの動作自体はこのツールでは測定しない。[S01実機QA計画](S01_SOAK_QA.md) と [Physical Footprint独立計測](PHYSICAL_FOOTPRINT_SAMPLING.md) の別手順を使用する。観測のoverheadも区別して評価する。数値SLOは未確定。macOS実機のSchneeGlass smoke testと長時間試験が必要。Canonical CIには使い捨ての /bin/sleep 子プロセスを用いる実ps/lsof smoke fixtureがあり、SchneeGlass以外を拒否する本番既定動作・実コマンド形式・FD集計・同一性検証を確認する。これはアプリ実機QAやOSのスリープ復帰試験とは異なる。
 
 ## 集計と比較
 
