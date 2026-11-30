@@ -41,9 +41,13 @@ Canonical CIは別suite `LocalizedMinimumSizeRenderTests` を明示実行し、`
 | Workspace 外部volume unavailable・長い日本語タイトル | 520 × 420 |
 | Desktop Glass 外部volume unavailable・再接続 | 240 × 160 |
 | Desktop Glass enumeration failed・再試行 | 240 × 160 |
+| Desktop Glass 空folder | 240 × 160 |
+| Desktop Glass 再接続不可（volume unavailable） | 240 × 160 |
+| Desktop Glass 単一コピー中・長い日本語filenameと% | 240 × 160 |
+| Desktop Glass 複数コピー中・進捗件数 | 240 × 160 |
 
-既存の英語19基準画像・契約・比較精度を変更しない。新suiteはNSHostingView/AppKitによるPNG生成を検証し、8個の固定名の出力とPNGヘッダー・最小pixel寸法をCIで確認する。既存ファイルへの上書きを認めない。通常のpackage testsでは出力環境変数を与えない。Canonicalの専用stepで新規一時ディレクトリを指定し、未実行や出力不足は失敗する。
+既存の英語19基準画像・契約・比較精度を変更しない。新suiteはNSHostingView/AppKitによるPNG生成を検証し、16個の固定名の出力とPNGヘッダー・最小pixel寸法をCIで確認する。既存ファイルへの上書きを認めない。通常のpackage testsでは出力環境変数を与えない。Canonicalの専用stepで新規一時ディレクトリを指定し、未実行や出力不足は失敗する。
 
-合成状態のみを使用し、実ユーザーのファイル、path、bookmark、設定を読み取らない。CI artifact `SchneeGlass-ja-minimum-size-review-<run>-<attempt>` を3日保持し、人が実際に画像を確認する。文字切れ、折返し、ボタンの到達性、配色、空白画像や描画欠落を確認し、結果を#561へ記録する。PNG生成・サイズ検証だけでは翻訳品質、非blank、clipping不在、操作性、VoiceOver、実画面描画を証明しない。確認前に新しい日本語baselineをcommitしない。
+合成状態のみを使用し、実ユーザーのファイル、path、bookmark、設定を読み取らない。CI artifact `SchneeGlass-ja-minimum-size-review-<run>-<attempt>` を3日保持し、人が実際に画像を確認する。文字切れ、折返し、ボタンの到達性、配色、空白画像や描画欠落を確認し、結果を#561へ記録する。PNG生成・サイズ検証だけでは翻訳品質、非blank、clipping不在、操作性、VoiceOver、実画面描画を証明しない。確認前に新しい日本語baselineをcommitしない。#650の可変レイアウトを対象に、単一/複数copyingではキャンセル表示、原本非変更の説明、長いfilename/進捗件数を確認する。再接続不可ではinline再接続ボタンが出ないこと、空folderでは不要な操作が出ないことを確認する。copyingは合成状態の描画だけであり、実際のコピー・キャンセル・権限遷移を起こさない。
 
 macOS 15/26での配布物実機QAは引き続き必須。ここでの最小サイズは現行WorkspaceSurfaceとGlassPlacementの制約であり、ウィンドウchromeや実機での操作可能範囲を保証しない。
