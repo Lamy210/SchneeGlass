@@ -200,6 +200,9 @@ jobs:
       - name: Snapshot refresh summary fixtures
         run: python3 Scripts/test-summarize-snapshot-refresh.py
 
+      - name: Workspace state delivery summary fixtures
+        run: python3 Scripts/test-summarize-workspace-state-delivery.py
+
       - name: Swift package tests
         run: swift test --package-path Packages/SchneeGlassKit
 
