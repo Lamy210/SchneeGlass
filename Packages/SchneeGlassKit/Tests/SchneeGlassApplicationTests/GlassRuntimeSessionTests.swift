@@ -328,6 +328,79 @@ private func waitForSnapshotReads(
 }
 
 @Test
+func timedRuntimeStreamKeepsLatestStateAndItsOwnEmissionTime() async throws {
+  let root = URL(fileURLWithPath: "/tmp/SchneeGlassRuntime", isDirectory: true)
+  let first = FolderSnapshot(
+    folderIdentity: FolderIdentity(resourceIdentifier: nil, standardizedURL: root),
+    items: [item(named: "first.txt")],
+    isTruncated: false,
+    observedAt: Date(timeIntervalSince1970: 1_700_000_002),
+    generation: 99
+  )
+  let latest = FolderSnapshot(
+    folderIdentity: first.folderIdentity,
+    items: [item(named: "latest.txt")],
+    isTruncated: false,
+    observedAt: Date(timeIntervalSince1970: 1_700_000_003),
+    generation: 100
+  )
+  let fixture = try makeRuntimeFixture(
+    refreshBehaviors: [.snapshot(first), .snapshot(latest)])
+  let clock = ContinuousClock()
+  let states = try await fixture.session.startTimed()
+  do {
+    _ = try await fixture.session.start()
+    Issue.record("Timed and untimed starts must share the same lifecycle")
+  } catch let error as GlassRuntimeSessionError {
+    #expect(error == .alreadyStarted)
+  }
+  await fixture.session.refresh()
+  let beforeLatest = clock.now
+  await fixture.session.refresh()
+  let afterLatest = clock.now
+  await fixture.session.stop()
+
+  var iterator = states.makeAsyncIterator()
+  let pending = try #require(await iterator.next())
+  guard case .ready(let snapshot) = pending.state else {
+    Issue.record("Expected the latest ready state, not the initial or superseded state")
+    return
+  }
+  #expect(snapshot.items.map(\.displayName) == ["latest.txt"])
+  #expect(snapshot.generation == 3)
+  #expect(pending.emittedAt >= beforeLatest)
+  #expect(pending.emittedAt <= afterLatest)
+  #expect(await iterator.next() == nil)
+  #expect(await fixture.eventStreaming.stopCount() == 1)
+  #expect(await fixture.accessController.releaseCount() == 1)
+}
+
+@Test
+func timedRuntimeStreamPreservesTerminalReplacementState() async throws {
+  let fixture = try makeRuntimeFixture(refreshBehaviors: [.replacement])
+  let clock = ContinuousClock()
+  let beforeStart = clock.now
+  let states = try await fixture.session.startTimed()
+  let afterStart = clock.now
+  var iterator = states.makeAsyncIterator()
+  let initial = try #require(await iterator.next())
+  #expect(initial.state == .empty(fixture.initialSnapshot))
+  #expect(initial.emittedAt >= beforeStart)
+  #expect(initial.emittedAt <= afterStart)
+
+  let beforeRefresh = clock.now
+  await fixture.session.refresh()
+  let afterRefresh = clock.now
+  let terminal = try #require(await iterator.next())
+  #expect(terminal.state == .unavailable(.replacementDetected))
+  #expect(terminal.emittedAt >= beforeRefresh)
+  #expect(terminal.emittedAt <= afterRefresh)
+  #expect(await iterator.next() == nil)
+  #expect(await fixture.eventStreaming.stopCount() == 1)
+  #expect(await fixture.accessController.releaseCount() == 1)
+}
+
+@Test
 func runtimeStateBufferKeepsOnlyLatestPendingSnapshot() async throws {
   let first = FolderSnapshot(
     folderIdentity: FolderIdentity(

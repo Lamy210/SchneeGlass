@@ -42,6 +42,7 @@ log stream --level default --predicate 'subsystem == "io.github.lamy210.schneegl
 
 - [Security Scope](SECURITY_SCOPE_DIAGNOSTICS.md): coordinatorの完了start/stop残高。
 - [Snapshot refresh](SNAPSHOT_REFRESH_DIAGNOSTICS.md): read予約後からstate生成・yield試行までの処理時間。UI描画時間は含まない。
+- [Workspace state delivery](WORKSPACE_STATE_DELIVERY_DIAGNOSTICS.md): stateのyield直前からMainActor上でのWorkspace Model反映完了まで。実描画・操作全体の時間は含まない。
 
 各ログは実機で取得・確認する。これらの部分計測だけではUI latencyやOS内部のリソース総数、S01の合否を証明しない。
 
