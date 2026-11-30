@@ -197,6 +197,9 @@ jobs:
       - name: Native physical footprint sampling fixtures
         run: python3 Scripts/test-sample-physical-footprint.py
 
+      - name: Physical footprint summary fixtures
+        run: python3 Scripts/test-summarize-physical-footprint.py
+
       - name: Local resource summary fixtures
         run: python3 Scripts/test-summarize-process-resources.py
 
