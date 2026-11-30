@@ -191,6 +191,12 @@ jobs:
       - name: Localization resource guard fixtures
         run: python3 Scripts/test-verify-localization-bundle.py
 
+      - name: S01 disposable folder fixtures
+        run: python3 Scripts/test-create-soak-fixtures.py
+
+      - name: S01 disposable folder integrity fixtures
+        run: python3 Scripts/test-verify-soak-fixtures.py
+
       - name: Local resource sampling fixtures
         run: python3 Scripts/test-sample-process-resources.py
 
@@ -232,6 +238,49 @@ jobs:
             ${{ runner.temp }}/visual-snapshot-artifacts
             ${{ runner.temp }}/visual-snapshots.log
             Packages/SchneeGlassKit/Tests/SchneeGlassVisualSnapshotTests/__Snapshots__
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Japanese minimum-size render smoke
+        id: localized_render
+        env:
+          SCHNEEGLASS_LOCALIZED_RENDER_DIR: ${{ runner.temp }}/localized-render-review
+        run: |
+          mkdir "$SCHNEEGLASS_LOCALIZED_RENDER_DIR"
+          swift test --package-path Packages/SchneeGlassKit --filter LocalizedMinimumSizeRenderTests
+          python3 - "$SCHNEEGLASS_LOCALIZED_RENDER_DIR" <<'PY'
+          import pathlib
+          import struct
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          sizes = {
+              "workspace-recovery": (520, 420),
+              "workspace-unavailable": (520, 420),
+              "desktop-unavailable": (240, 160),
+              "desktop-failed": (240, 160),
+          }
+          expected = {f"{name}-{appearance}.png": size
+                      for name, size in sizes.items()
+                      for appearance in ("light", "dark")}
+          if {p.name for p in root.iterdir()} != set(expected):
+              raise SystemExit("Japanese render smoke output set mismatch")
+          for name, (width, height) in expected.items():
+              with (root / name).open("rb") as f:
+                  header = f.read(24)
+              if (len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n"
+                      or header[12:16] != b"IHDR"):
+                  raise SystemExit("Invalid Japanese render PNG header")
+              w, h = struct.unpack(">II", header[16:24])
+              if w < width or h < height:
+                  raise SystemExit("Japanese render PNG below expected dimensions")
+          PY
+
+      - name: Upload Japanese minimum-size render review
+        if: ${{ !cancelled() && (steps.localized_render.outcome == 'success' || steps.localized_render.outcome == 'failure') }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: SchneeGlass-ja-minimum-size-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/localized-render-review
           if-no-files-found: error
           retention-days: 3
 

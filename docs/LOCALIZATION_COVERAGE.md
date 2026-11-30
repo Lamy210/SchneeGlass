@@ -30,3 +30,20 @@ fixtureはsourceとbundleの両方を同一英語にした場合にも拒否さ�
 ## 未完了の実機QA
 
 macOS 15/26の同一候補ZIPを日英それぞれの環境で展開・起動し、狭いwindow・light/dark・復旧/コピー状態・VoiceOver・件数/数値/折返し・ファイル名非翻訳を確認する。未確認ケースをPASSにしない。[Manual QA](MANUAL_QA.md) と [v1.0 roadmap](V1.0_RELEASE_ROADMAP.md) に従う。#561は実機証跡が揃うまでopen維持。
+
+## 日本語最小サイズの描画smoke（基準画像比較ではない）
+
+Canonical CIは別suite `LocalizedMinimumSizeRenderTests` を明示実行し、`ja_JP` / light・darkで次の合成状態を描画する。
+
+| 状態 | 固定論理サイズ（pt） |
+| --- | --- |
+| Workspace 設定復旧が必要 | 520 × 420 |
+| Workspace 外部volume unavailable・長い日本語タイトル | 520 × 420 |
+| Desktop Glass 外部volume unavailable・再接続 | 240 × 160 |
+| Desktop Glass enumeration failed・再試行 | 240 × 160 |
+
+既存の英語19基準画像・契約・比較精度を変更しない。新suiteはNSHostingView/AppKitによるPNG生成を検証し、8個の固定名の出力とPNGヘッダー・最小pixel寸法をCIで確認する。既存ファイルへの上書きを認めない。通常のpackage testsでは出力環境変数を与えない。Canonicalの専用stepで新規一時ディレクトリを指定し、未実行や出力不足は失敗する。
+
+合成状態のみを使用し、実ユーザーのファイル、path、bookmark、設定を読み取らない。CI artifact `SchneeGlass-ja-minimum-size-review-<run>-<attempt>` を3日保持し、人が実際に画像を確認する。文字切れ、折返し、ボタンの到達性、配色、空白画像や描画欠落を確認し、結果を#561へ記録する。PNG生成・サイズ検証だけでは翻訳品質、非blank、clipping不在、操作性、VoiceOver、実画面描画を証明しない。確認前に新しい日本語baselineをcommitしない。
+
+macOS 15/26での配布物実機QAは引き続き必須。ここでの最小サイズは現行WorkspaceSurfaceとGlassPlacementの制約であり、ウィンドウchromeや実機での操作可能範囲を保証しない。
