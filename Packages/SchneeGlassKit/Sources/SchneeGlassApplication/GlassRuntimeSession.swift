@@ -24,6 +24,18 @@ public actor GlassRuntimeSession {
   typealias SnapshotRefreshReporter =
     @Sendable (SnapshotRefreshTrigger, SnapshotRefreshOutcome, Duration) -> Void
 
+  /// The monotonic timestamp belongs to this particular buffered state.
+  /// Package-only: external consumers keep the existing untimed stream API.
+  package struct StateDelivery: Sendable {
+    package let state: GlassContentState
+    package let emittedAt: ContinuousClock.Instant
+  }
+
+  private struct StateSink: Sendable {
+    let yield: @Sendable (GlassContentState) -> Void
+    let finish: @Sendable () -> Void
+  }
+
   private enum Lifecycle: Equatable {
     case idle
     case running
@@ -45,7 +57,7 @@ public actor GlassRuntimeSession {
 
   private var generation: UInt64
   private var lifecycle: Lifecycle = .idle
-  private var stateContinuation: AsyncStream<GlassContentState>.Continuation?
+  private var stateSink: StateSink?
   private var eventTask: Task<Void, Never>?
   private var activeCopyTask: Task<CopyBatchResult, Never>?
   private var isReadingSnapshot = false
@@ -112,6 +124,18 @@ public actor GlassRuntimeSession {
   }
 
   public func start() throws -> AsyncStream<GlassContentState> {
+    try startStream { $0 }
+  }
+
+  package func startTimed() throws -> AsyncStream<StateDelivery> {
+    try startStream { state in
+      StateDelivery(state: state, emittedAt: ContinuousClock().now)
+    }
+  }
+
+  private func startStream<Element: Sendable>(
+    transform: @escaping @Sendable (GlassContentState) -> Element
+  ) throws -> AsyncStream<Element> {
     switch lifecycle {
     case .idle:
       break
@@ -121,13 +145,17 @@ public actor GlassRuntimeSession {
       throw GlassRuntimeSessionError.stopped
     }
 
-    let pair = AsyncStream<GlassContentState>.makeStream(
-      bufferingPolicy: .bufferingNewest(1)
+    let pair = AsyncStream<Element>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    let continuation = pair.continuation
+    stateSink = StateSink(
+      yield: { state in
+        _ = continuation.yield(transform(state))
+      },
+      finish: { continuation.finish() }
     )
-    stateContinuation = pair.continuation
     lifecycle = .running
-    pair.continuation.yield(Self.contentState(for: initialSnapshot))
-    pair.continuation.onTermination = { [weak self] _ in
+    stateSink?.yield(Self.contentState(for: initialSnapshot))
+    continuation.onTermination = { [weak self] _ in
       guard let self else {
         return
       }
@@ -324,7 +352,7 @@ public actor GlassRuntimeSession {
 
       switch event {
       case .rootChanged:
-        stateContinuation?.yield(.unavailable(.sourceMissing))
+        stateSink?.yield(.unavailable(.sourceMissing))
         await stopFromEventLoop()
         return
 
@@ -340,7 +368,7 @@ public actor GlassRuntimeSession {
     }
 
     if !Task.isCancelled, lifecycle == .running, !refreshRequiresStop {
-      stateContinuation?.yield(.failed(.unexpected))
+      stateSink?.yield(.failed(.unexpected))
       await stopFromEventLoop()
     }
   }
@@ -390,7 +418,7 @@ public actor GlassRuntimeSession {
       guard lifecycle == .running else {
         return
       }
-      stateContinuation?.yield(Self.contentState(for: snapshot))
+      stateSink?.yield(Self.contentState(for: snapshot))
       outcome = .success
     } catch let error as FolderSnapshotReadError {
       guard lifecycle == .running else {
@@ -399,14 +427,14 @@ public actor GlassRuntimeSession {
       switch error {
       case .rootIdentityMismatch:
         refreshRequiresStop = true
-        stateContinuation?.yield(.unavailable(.replacementDetected))
+        stateSink?.yield(.unavailable(.replacementDetected))
         outcome = .identityMismatch
       }
     } catch {
       guard lifecycle == .running else {
         return
       }
-      stateContinuation?.yield(.failed(.enumerationFailed))
+      stateSink?.yield(.failed(.enumerationFailed))
       outcome = .failure
     }
   }
@@ -441,8 +469,8 @@ public actor GlassRuntimeSession {
     lifecycle = .stopped
     // Stream termination is the Presentation layer's signal that this runtime no longer needs to
     // stay registered. Do not publish that signal until all runtime-owned authority is released.
-    stateContinuation?.finish()
-    stateContinuation = nil
+    stateSink?.finish()
+    stateSink = nil
 
     let waiters = stopWaiters
     stopWaiters.removeAll(keepingCapacity: false)

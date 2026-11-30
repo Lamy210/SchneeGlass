@@ -1,5 +1,6 @@
 import FileDomain
 import Foundation
+import OSLog
 import Observation
 import SchneeGlassApplication
 import SchneeGlassDomain
@@ -99,6 +100,8 @@ public final class SchneeGlassWorkspaceModel {
   public private(set) var isMutatingConfiguration = false
   public private(set) var requiresConfigurationRecovery = false
   private var notification: WorkspaceNotification?
+  private static let stateDeliveryLogger = Logger(
+    subsystem: "io.github.lamy210.schneeglass", category: "workspace-state-delivery")
 
   public var userMessage: String? {
     localizedUserMessage(locale: Locale(identifier: "en"))
@@ -985,7 +988,7 @@ public final class SchneeGlassWorkspaceModel {
     }
 
     do {
-      let states = try await session.start()
+      let states = try await session.startTimed()
       guard !isShuttingDown else {
         throw CancellationError()
       }
@@ -1007,14 +1010,14 @@ public final class SchneeGlassWorkspaceModel {
       stateTasks[glassID]?.cancel()
       let stateTaskToken = sessionTaskTracker.begin(glassID)
       stateTasks[glassID] = Task { [weak self] in
-        for await state in states {
+        for await delivery in states {
           guard !Task.isCancelled,
             let self,
             self.sessionTaskTracker.isCurrent(stateTaskToken, for: glassID)
           else {
             return
           }
-          self.updateState(state, for: glassID)
+          self.updateState(delivery, for: glassID)
         }
 
         guard let self,
@@ -1032,11 +1035,26 @@ public final class SchneeGlassWorkspaceModel {
     }
   }
 
-  private func updateState(_ state: GlassContentState, for glassID: GlassID) {
+  private func updateState(_ delivery: GlassRuntimeSession.StateDelivery, for glassID: GlassID) {
     guard let index = glasses.firstIndex(where: { $0.id == glassID }) else {
       return
     }
-    glasses[index].contentState = state
+    glasses[index].contentState = delivery.state
+    let elapsed = delivery.emittedAt.duration(to: ContinuousClock().now)
+    let components = elapsed.components
+    let milliseconds =
+      Double(components.seconds) * 1_000 + Double(components.attoseconds) / 1e15
+    let kind: String
+    switch delivery.state {
+    case .loading: kind = "loading"
+    case .empty: kind = "empty"
+    case .ready: kind = "ready"
+    case .unavailable: kind = "unavailable"
+    case .failed: kind = "failed"
+    }
+    Self.stateDeliveryLogger.notice(
+      "state=\(kind, privacy: .public) elapsed_ms=\(milliseconds, privacy: .public)"
+    )
   }
 
   /// Keep the executing Drop's feedback intact when another hover/Drop is
