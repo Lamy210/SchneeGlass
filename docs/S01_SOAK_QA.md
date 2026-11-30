@@ -16,6 +16,14 @@ Status: Proposed — 試験未実施・SLO未承認。Issue #589 と v1.0ロー�
 
 各Glassのfolder fixtureは0/500/501 regular filesを含む。短時間baselineでは件数条件を別runで測定し、soakでは混合fixtureの内訳を記録する。macOS 15/26ごとに対応する実機、CPU architecture、OS buildを確認し、未確保組合せはBLOCKEDと記録する。予備soakは本soakを代替しない。
 
+### 使い捨てフォルダの準備
+
+`python3 Scripts/create-soak-fixtures.py --glasses 16 --profile mixed` で、新規のOS一時ディレクトリに各Glass用の合成folderを作成する。短時間baselineは `--profile empty` / `500` / `501` を別々に指定し、Glass数は1/4/8/16。mixedは4/8/16で0→500→501件の順を繰り返す。16 Glassでは5組＋空folder1個となる。生成結果のJSONのrootと各folder名をローカルで確認し、アプリから手動で選択する。
+
+既存folderを入力する引数はなく、毎回新しいprivate temporary rootを作る。ファイルは固定名・合成内容のみ、排他的createで上書きしない。途中失敗時は非0終了・成功JSONなしで止まり、部分生成物を自動削除しない。rootを含むJSONはローカル専用とし公開証跡にはfolder件数・profileのみを転記する。一時rootの寿命はOSに依存するため長時間試験前に確認する。アプリの設定・bookmark・実データ・権限は変更しない。
+
+これは準備ツールであり、ファイルの事前事後同一性、アプリの選択・監視、burst操作、実機QA、性能SLO達成を証明しない。事後確認と手動の試験は従来どおり必要。
+
 予定サンプル数は「予定秒数 ÷ 観測間隔 + 1」。既存CLIは5〜3600秒・1〜10000 samplesのみ対応する。1秒のps/lsof観測は要求しない。実経過時間・計測間隔の欠損は集計で別途確認し、サンプル数だけで所定時間の観測を証明しない。過度な遅延や計測負荷は記録してレビューし、睡眠による観測欠損を正常なidleデータと混ぜない。プロセス再起動時は新runに分ける。
 
 ## 2. 証跡
