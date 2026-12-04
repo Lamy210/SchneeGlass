@@ -1,0 +1,109 @@
+/// Trusted app-owned placement state, without folder paths or access bookmarks.
+public struct GlassLayoutState: Hashable, Sendable {
+  public let id: GlassID
+  public let placement: GlassPlacement
+  public let isPositionLocked: Bool
+
+  public init(id: GlassID, placement: GlassPlacement, isPositionLocked: Bool) {
+    self.id = id
+    self.placement = placement
+    self.isPositionLocked = isPositionLocked
+  }
+}
+
+/// Capture from the authoritative window/placement owner, not from an external client.
+public struct GlassLayoutSnapshot: Sendable {
+  public let revision: UInt64
+  public let topologyRevision: UInt64
+  public let display: GlassLayoutDisplay
+  public let glasses: [GlassID: GlassLayoutState]
+
+  public init(
+    revision: UInt64,
+    topologyRevision: UInt64,
+    display: GlassLayoutDisplay,
+    glasses: [GlassID: GlassLayoutState]
+  ) {
+    self.revision = revision
+    self.topologyRevision = topologyRevision
+    self.display = display
+    self.glasses = glasses
+  }
+}
+
+public enum GlassLayoutPreviewError: Error, Equatable, Sendable {
+  case unknownTarget(GlassID)
+  case invalidTargetState(GlassID)
+  case staleRevision
+  case staleTopology
+  case changedTarget(GlassID)
+}
+
+/// A computed, non-mutating change proposal. It is not an authorization token.
+/// The application must serialize revalidation and apply, and enforce permissions,
+/// expiry, replay protection, busy state, persistence and recovery independently.
+public struct GlassLayoutPreview: Sendable {
+  public let revision: UInt64
+  public let topologyRevision: UInt64
+  public let before: [GlassLayoutState]
+  public let after: [PlannedGlassLayout]
+  private let display: GlassLayoutDisplay
+
+  private init(
+    snapshot: GlassLayoutSnapshot,
+    before: [GlassLayoutState],
+    after: [PlannedGlassLayout]
+  ) {
+    revision = snapshot.revision
+    topologyRevision = snapshot.topologyRevision
+    display = snapshot.display
+    self.before = before
+    self.after = after
+  }
+
+  public static func grid(
+    targetIDs: [GlassID],
+    snapshot: GlassLayoutSnapshot,
+    columns: Int,
+    margin: Double = 12,
+    gap: Double = 8
+  ) throws -> GlassLayoutPreview {
+    guard !targetIDs.isEmpty, targetIDs.count <= SemanticGlassLayoutPlanner.maximumTargets else {
+      throw GlassLayoutPlanningError.invalidTargetCount
+    }
+    let before = try targetIDs.map { id in
+      guard let state = snapshot.glasses[id] else {
+        throw GlassLayoutPreviewError.unknownTarget(id)
+      }
+      let p = state.placement
+      guard state.id == id, [p.x, p.y, p.width, p.height].allSatisfy(\.isFinite) else {
+        throw GlassLayoutPreviewError.invalidTargetState(id)
+      }
+      return state
+    }
+    let after = try SemanticGlassLayoutPlanner.grid(
+      targets: before.map { GlassLayoutTarget(id: $0.id, isPositionLocked: $0.isPositionLocked) },
+      display: snapshot.display,
+      columns: columns,
+      margin: margin,
+      gap: gap
+    )
+    return GlassLayoutPreview(snapshot: snapshot, before: before, after: after)
+  }
+
+  /// Recheck against a newly captured authoritative snapshot.
+  /// A successful result is still only a precondition check, not a committed change.
+  public func revalidate(against current: GlassLayoutSnapshot) throws {
+    guard revision == current.revision else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    guard topologyRevision == current.topologyRevision, display == current.display else {
+      throw GlassLayoutPreviewError.staleTopology
+    }
+    for state in before {
+      guard current.glasses[state.id] == state else {
+        throw GlassLayoutPreviewError.changedTarget(state.id)
+      }
+    }
+  }
+}
