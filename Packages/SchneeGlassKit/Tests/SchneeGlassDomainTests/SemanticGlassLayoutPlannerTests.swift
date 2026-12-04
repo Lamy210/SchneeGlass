@@ -14,9 +14,11 @@ func semanticGridPlacesTargetsInStableTopLeftOrder() throws {
   #expect(plan.map(\.id) == targets.map(\.id))
   #expect(plan.map { $0.placement.x } == [-1180, -595, -1180, -595])
   #expect(plan.map { $0.placement.y } == [325, 325, -60, -60])
-  #expect(plan.allSatisfy {
-    $0.placement.width == 575 && $0.placement.height == 375 && $0.placement.displayHint == "Fixture"
-  })
+  for item in plan {
+    #expect(item.placement.width == 575)
+    #expect(item.placement.height == 375)
+    #expect(item.placement.displayHint == "Fixture")
+  }
   let repeated = try SemanticGlassLayoutPlanner.grid(
     targets: targets, display: display, columns: 2, margin: 20, gap: 10
   )
@@ -66,9 +68,9 @@ func semanticGridHandlesPartialLastRowAndFractionalDimensions() throws {
     for j in plan.indices where j > i {
       let a = plan[i].placement
       let b = plan[j].placement
-      let disjoint = a.x + a.width <= b.x || b.x + b.width <= a.x
-        || a.y + a.height <= b.y || b.y + b.height <= a.y
-      #expect(disjoint)
+      let horizontallyDisjoint = a.x + a.width <= b.x || b.x + b.width <= a.x
+      let verticallyDisjoint = a.y + a.height <= b.y || b.y + b.height <= a.y
+      #expect(horizontallyDisjoint || verticallyDisjoint)
     }
   }
 }
