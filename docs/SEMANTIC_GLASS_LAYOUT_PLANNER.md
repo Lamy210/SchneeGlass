@@ -12,3 +12,7 @@ Related: #653 (proposed AI03a). This is a pure Domain implementation, not an ena
 ## Preview and stale-state precondition
 
 GlassLayoutPreview computes before/after from trusted app-owned snapshots, checks revision, topology and actual target placement/lock/identity, and returns typed failures on stale/missing/invalid state. It never authorizes, applies or commits a change. A future serialized application use case must capture fresh state, enforce grants and replay/expiry, check busy/recovery, perform persistence and actual panel read-back. The preview's before placements are not yet an Undo implementation. Tests cover state immutability, changed revisions/displays, human move, lock, deletion and invalid identity/geometry.
+
+## Placement commit use case
+
+CommitGlassLayoutUseCase revalidates a trusted current preview snapshot, loads configuration, rejects duplicate persisted identities and changed/missing target placements, preserves all unrelated configuration fields and Glasses, and commits selected placements through the existing conditional store. No-change plans do not write. Results contain placements only, not source/bookmark metadata. This is an Application-level building block, not wired to the composition root or external callers. A future UI owner must serialize human moves, lock/topology changes, outstanding saves and apply across suspension points; reconcile actual panel frames after commit, and explicitly handle partial/unknown outcomes. Unit fixtures exercise subset preservation, stale state, CAS conflict, failed saves and no-op.
