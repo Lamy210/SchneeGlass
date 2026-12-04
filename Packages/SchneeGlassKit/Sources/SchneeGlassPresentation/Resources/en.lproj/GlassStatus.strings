@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "Keep on Top";
 "panelStopAllSpaces" = "Stop Showing on All Spaces";
 "panelShowAllSpaces" = "Show on All Spaces";
-"panelOpacity" = "Opacity %@";
+"panelOpacity" = "Background opacity %@";
+"panelBackgroundMaterial" = "Background material";
+"panelMaterialRegular" = "Standard frosted glass";
+"panelMaterialThin" = "Light frosted glass";
+"panelMaterialThick" = "Dense frosted glass";
+"panelMaterialSolid" = "Solid background";
 "panelCompactTiles" = "Compact File Tiles";
 "panelDisableCompactTiles" = "Disable Compact File Tiles";
 "panelEnableCompactTiles" = "Enable Compact File Tiles";

@@ -10,6 +10,7 @@ private struct DesktopGlassWindowControls: View {
   let keepsOnTop: Bool
   let showsOnAllSpaces: Bool
   let opacityPreset: DesktopGlassOpacityPreset
+  let backgroundMaterial: GlassBackgroundMaterial
   let usesCompactFileTiles: Bool
   let fileSortPreference: DesktopGlassFileSortPreference
   let putsFoldersFirst: Bool
@@ -23,6 +24,7 @@ private struct DesktopGlassWindowControls: View {
   let onToggleKeepOnTop: @MainActor () -> Void
   let onToggleSpacesBehavior: @MainActor () -> Void
   let onSetOpacity: @MainActor (DesktopGlassOpacityPreset) -> Void
+  let onSetMaterial: @MainActor (GlassBackgroundMaterial) -> Void
   let onToggleCompactFileTiles: @MainActor () -> Void
   let onSetFileSort: @MainActor (DesktopGlassFileSortPreference) -> Void
   let onToggleFoldersFirst: @MainActor () -> Void
@@ -33,6 +35,15 @@ private struct DesktopGlassWindowControls: View {
 
   private func text(_ key: SchneeGlassPanelText) -> String {
     key.resolve(locale: locale)
+  }
+
+  private func materialText(_ material: GlassBackgroundMaterial) -> SchneeGlassPanelText {
+    switch material {
+    case .regular: .materialRegular
+    case .thin: .materialThin
+    case .thick: .materialThick
+    case .solid: .materialSolid
+    }
   }
 
   var body: some View {
@@ -111,6 +122,21 @@ private struct DesktopGlassWindowControls: View {
             SchneeGlassPanelText.opacity(percentage: opacityPreset.percentageLabel, locale: locale),
             systemImage: "circle.lefthalf.filled"
           )
+        }
+
+        Menu {
+          ForEach(GlassBackgroundMaterial.allCases, id: \.self) { material in
+            Button {
+              onSetMaterial(material)
+            } label: {
+              Label(
+                text(materialText(material)),
+                systemImage: backgroundMaterial == material ? "checkmark" : "circle"
+              )
+            }
+          }
+        } label: {
+          Label(text(.backgroundMaterial), systemImage: "square.on.square")
         }
 
         Button(action: onToggleCompactFileTiles) {
@@ -612,7 +638,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       height: GlassPlacement.minimumHeight
     )
     panel.level = windowPreferences.keepsOnTop(entry.id) ? .floating : .normal
-    panel.alphaValue = CGFloat(windowPreferences.opacityPreset(for: entry.id).rawValue)
+    panel.alphaValue = 1
 
     panel.standardWindowButton(.closeButton)?.isHidden = true
     panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
@@ -636,6 +662,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       keepsOnTop: windowPreferences.keepsOnTop(glassID),
       showsOnAllSpaces: entry.showOnAllSpaces,
       opacityPreset: windowPreferences.opacityPreset(for: glassID),
+      backgroundMaterial: windowPreferences.backgroundMaterial(for: glassID),
       usesCompactFileTiles: windowPreferences.usesCompactFileTiles(for: glassID),
       fileSortPreference: windowPreferences.fileSortPreference(for: glassID),
       putsFoldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
@@ -668,6 +695,9 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       },
       onSetOpacity: { [weak self] preset in
         self?.setOpacityPreset(preset, for: glassID)
+      },
+      onSetMaterial: { [weak self] material in
+        self?.setBackgroundMaterial(material, for: glassID)
       },
       onToggleCompactFileTiles: { [weak self] in
         self?.toggleCompactFileTiles(for: glassID)
@@ -719,6 +749,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         for: windowPreferences.fileSortPreference(for: glassID)
       ),
       foldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
+      backgroundMaterial: windowPreferences.backgroundMaterial(for: glassID),
+      backgroundOpacity: windowPreferences.opacityPreset(for: glassID).rawValue,
       persistedDisplayMode: windowPreferences.usesListDisplay(for: glassID) ? .list : .grid,
       onDisplayModeChange: { [weak self] mode in
         self?.setFileDisplayMode(mode, for: glassID)
@@ -829,10 +861,25 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
 
     windowPreferences.setOpacityPreset(preset, for: glassID)
-    panel.alphaValue = CGFloat(preset.rawValue)
+    refreshDesktopGlassContent(for: panel)
     guard let entry = model.glasses.first(where: { $0.id == glassID }) else {
       return
     }
+    configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func setBackgroundMaterial(
+    _ material: GlassBackgroundMaterial,
+    for glassID: GlassID
+  ) {
+    guard let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID })
+    else {
+      return
+    }
+
+    windowPreferences.setBackgroundMaterial(material, for: glassID)
+    refreshDesktopGlassContent(for: panel)
     configureWindowControlsAccessory(for: panel, entry: entry)
   }
 
@@ -902,6 +949,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     windowPreferences.removePositionLock(for: glassID)
     windowPreferences.removeKeepOnTop(for: glassID)
     windowPreferences.removeOpacityPreset(for: glassID)
+    windowPreferences.removeBackgroundMaterial(for: glassID)
     windowPreferences.removeCompactFileTiles(for: glassID)
     windowPreferences.removeFileSortPreference(for: glassID)
     windowPreferences.removeFoldersFirst(for: glassID)
