@@ -89,69 +89,91 @@ PoC成果物は go/no-go report（採用version、証跡、制約、未検証、
 - D05 Developer Glass: Git branch/statusのread-only情報、worktree一覧、editor導線。Git subprocessの副作用（index refresh/hooks/config/helper）を検証し、無断変更なし。read-onlyを証明できなければ外部アプリ導線。
 - D06 Agent/session status: Claude Code/OpenCode/SchneeEngineering等の明示起動・状態の可視化。未検出をidle扱いにしない。勝手なcommand実行・承認代行・ログ収集は対象外。Task Runner/SSH/Docker/任意networkは別権限ADR。
 
-## 6A. Agent-friendly workspace and integration (D06 detail)
+## 6A. AI-accessible SchneeGlass / desktop control — primary requirement
 
-Goal: 人間が複数の既存AI開発エージェントを扱いやすくする (Agent Console)、外部エージェントが許可済みのGlass操作を機械可読に利用する (Agent Control API)、本リポジトリの開発エージェントがUI/仕様/テストを理解しやすくする (Agent-ready development)。SchneeGlass自身はLLM、課金router、自律開発scheduler、承認brokerを再実装しない。SchneeEngineering等の既存orchestratorがtask/lane/approvalの正本、各harnessがsession/permissionの正本、SchneeGlassがローカル表示・明示的handoffを担う。既存契約・CLI設定・providerを変更しない。
+2026-12-04 JST clarification: 主目的はAIエージェントを管理することではなく、SchneeGlass自身の機能・外観・配置・デスクトップ操作を外部AIが直接発見、理解、操作、検証できるようにすること。Agent Console、approval inbox、provider monitoring、session orchestrationは必須から外してD06の将来候補に留める。任意の対応clientが同じ公開機能契約を利用し、特定AI/model/providerに依存しない。LLM、推論API、課金router、agent managerを本体に組み込まない。
 
-### AG01 Agent Console / first usable slice (P1)
+### AI01 Shared application action contract (P1)
 
-- Project/Glass/Worktreeごとに登録済みagent profile（表示名、harness種別、明示選択した外部app/launch preset、利用可能機能）を作る。Claude Code/OpenCode/Cursor/Codex等は候補、generic terminal/manual profileを必須fallback。特定モデルやproviderの使用を強制しない。実行ファイル、バージョン、cwd、起動方式は事前検証。secret/env値は設定・exportへ含めない。
-- Session一覧: project、worktree、branch（取得できた場合）、agent名、task/role、状態、更新時刻、接続状態、操作導線。状態は unknown/starting/working/waiting-for-input/waiting-for-approval/idle/completed/failed/disconnected など、providerが提供した意味のみmapping。process存在だけではworking/idle/完了を推定しない。状態取得不可はunknown、古い状態はstale。
-- 最初は外部terminal/editorへの明示handoff、登録済みsessionの一覧・focus/再接続導線、通知のみ。外部terminalの任意コマンド注入、入力の横取り、全process監視、勝手なhook設定、権限付与は行わない。embedded terminal/interactive controlはD02/D03と別ADRを通過した後。
-- 承認待ち/入力待ちをまとめたInbox、通知の重複排除/抑制、対象sessionに移動。実際の承認はharnessの正規画面で人が行う。SchneeGlassの通知操作で承認したことにしない。AI間の自動入力broadcast/一括approveは対象外。
-- 明示的なsession resume候補表示。providerが対応する場合のみresumeし、再起動後は自動launch/prompt再送/command replayをしない。session identityを確認できない場合は再接続を提案する。消去は登録解除であり、外部process/worktreeの削除ではない。
-- 将来: projectごとの役割別session（frontend/backend/test/review）、taskとのbinding、branch/worktreeの競合警告、進捗/テスト/PRリンク。作業実績はprovider/orchestratorの明示eventに限定し、会話内容から完了/成功を推測しない。model/token/costはproviderが正規に提供する場合だけ表示、未取得はunknown。
+GUIで利用できる製品機能は再利用可能なApplication Use Caseへ分離し、GUI/CLI/MCP/App Intentsが同じvalidation、permission、identity、persistence、recoveryを通過する。GUI座標クリックやUserDefaults/JSONの直接書換は通常の連携契約にしない。各Featureで exposed / user-mediated / internal-only / deferred を記録し、安全な操作を優先して段階的に公開する。
+- Stable IDs: GlassID、将来ProfileID/ComponentID、許可済みFile reference。表示名/index/path単独をmutation authorityにしない。
+- Action catalog: stable ID、日英説明、typed input/output schema、required capability、read/write class、OS/feature/version availability、side effect、approval policy、examples、error/retry contract。実装済み機能のみadvertise。
+- State: revision付きsnapshot、target ID、visibility、placement、appearance、source availability、copy/recovery busy state、observed_at、freshness/truncation。個人path・bookmark・credentialは既定で非公開。ファイル情報は別scope。
+- Result: request ID、status、resulting revision、warnings、changed fields、typed error (unsupported, not_found, ambiguous, permission_denied, needs_user_action, conflict, busy, invalid_argument, unavailable, timeout, outcome_unknown)。安全にretry可能かを区別。
+- query → plan/preview → apply → read-back。許可済み低リスクUI操作は個別確認不要でもよいが明示grant内だけ。mutationはexpected revision/対象IDにbinding、idempotency/replay防止。dry-runは設定・実ファイル・panelを変更しない。長時間operationはoperation ID/status/cancel可否を返す。
+- 複合planは変更差分・対象・必要承認を先に提示。原子的にcommit可能な設定変更のみatomicを保証し、OS連携など非atomic操作は部分失敗・補償の可否を明示。
 
-### AG02 Provider adapter / normalized events
+### AI02 Capability matrix (proposed names; not implemented)
 
-| Adapter | 入力候補 | 初期方針 |
+| Area | Read / discover | Action / plan | Boundary |
+| --- | --- | --- | --- |
+| Core | capabilities, list_glasses, get_glass_state | focus_glass, set_visibility, refresh_glass | scoped grants, no file mutation |
+| Folder | list_visible_items, get_item_metadata | request_add_folder_glass, rename_glass, remove_glass, reveal_item, open_item | native picker for new root; remove registration only, not source file |
+| File view | get_view_options, list_visible_items | set_view_options, set_filter, select_items, navigate_folder, preview_item | feature availability, 500-item/scope contract |
+| Appearance | get_appearance, list_themes, get_theme_schema | preview_appearance, apply_appearance, reset_appearance, apply_theme, request_wallpaper_import | validated asset ID, native picker, revision/rollback |
+| Layout | get_layout, list_displays, get_layout_constraints | preview_layout, apply_layout, move_resize_glass, set_lock, snap_glass, arrange_glasses, move_to_display | AI03 contract below |
+| Workspace | list_profiles, get_profile | preview_profile, switch_profile, create_profile, update_profile | future WS gate, active copy/recovery protection |
+| Terminal | list_terminal_capabilities, get_session_metadata | request_open_terminal, request_create_terminal_glass | D01/D02/D03 gate; user-mediated launch; no arbitrary command injection |
+| Shelf/Smart/Notes | list_supported_components, get_component_state | configure_component, update_note, pin_item | future capabilities, app-owned changes only |
+| Recovery | get_recovery_summary, get_operation_status | request_recovery_ui, request_cancel_copy | existing authority, no automatic ambiguous recovery |
+
+Existing safe copy can be evaluated via existing planning/approval/revalidation/recovery use cases later, not arbitrary filesystem tools. Never expose arbitrary shell, user-file move/rename/delete/overwrite, raw bookmark/secret read, unattended folder access grant, approval bypass, arbitrary mouse/keyboard injection. Remote agents/cloud clients are not part of initial local API.
+
+### AI03 Desktop layout and semantic placement (P1, first write slice)
+
+SchneeGlass-owned NSPanel placement is first-class functionality accessible from AI and GUI. Existing GlassPlacement (minimum 240x160 pt), position lock, snap, show/hide, screen recovery, persistence contract remain authoritative. Candidate Apple public APIs: [NSWindow.setFrame](https://developer.apple.com/documentation/appkit/nswindow/setframe(_:display:)), [NSScreen.visibleFrame](https://developer.apple.com/documentation/appkit/nsscreen/visibleframe). No new screen recording/Accessibility permission for own windows. Exact existing implementation and OS behavior must be verified.
+
+- list_displays: session-scoped display ID, primary flag, available frame, scale, supported actions, topology revision. Avoid permanent reliance on display index, title or guessed resolution. Physical display serials not exposed by default.
+- API geometry: logical points relative to selected display's usable frame, top-left origin, x right/y down; optionally normalized 0..1 fractions or semantic anchors. Explicit coordinate_space/unit required. Convert to AppKit coordinates inside adapter. Handle negative global coordinates, Retina scale, portrait, differing screen origins, menu bar/Dock, mirroring, display attach/detach, resolution changes. Do not mix physical pixels and points.
+- Semantic layout: top_left/top_right/bottom_left/bottom_right/center/left_half/right_half/grid/row/column, margins/gaps, align_edges/align_centers/distribute, preserve_size/aspect, avoid_overlap where feasible. Relative placement by GlassID (left_of/right_of/above/below/align_with), detect dependency cycles, deterministic ordering. If insufficient space or ambiguous target, return conflict/constraints rather than promise success. Do not resize below minimum or silently move locked panel. Explicit override requires separately authorized unlock.
+- preview_layout: input target set, display/topology revision, base state revision, constraints and desired positions; return before/after rects, conflicts, clipping/overlap warnings, actual feasible plan, plan ID/expiry/digest. Preview in GUI optional; dry-run no mutation. apply_layout: exact plan binding, current topology/revision/lock/copy/recovery revalidation. Serialize MainActor panel updates with human drags; reject stale plan instead of fighting user. Never recreate folder session merely to change appearance/placement.
+- Commit: use existing placement persistence authority and CAS. Multi-Glass transaction needs separate validation and rollback semantics; do not claim atomic OS rendering. If panel operation or disk commit fails, compensate only where safe and report actual read-back state per target (partial/unknown if appropriate). Preserve unrelated windows and settings. Bounded undo/redo of app-owned layout only; no filesystem undo or reversal of external actions.
+- Layout saved per profile; restoring with missing display requires explicit fallback policy and reported actual placements; user may reset/recover via existing reachability flow. No background move loop. Show/hide, focus, keep-on-top, lock, collapse (once supported) are separately discoverable. AI-created layout must remain human-editable and recoverable.
+- Desktop-like file arrangement means app-owned virtual icon ordering/pinning within a Glass, not changing Finder desktop icon metadata or moving source files. Actual Finder/Dock/Spaces changes are out of scope initially.
+
+Acceptance: synthetic 1/2/3-display topology including negative origins, portrait, scale differences and disconnected display; 240x160 minimum; plan with overlapping targets and impossible layout; lock, unknown ID, human drag after preview, concurrent AI requests, topology change during apply, failed persistence, partial update/undo/restart; verify actual panel frames, visibility, and retained runtime identity on macOS 15/26. Initial end-to-end scenario: list Glass/display → preview two-Glass left/right layout → scoped apply → read-back → undo; unchanged FolderSource/bookmark/watcher/copy state. Compare latency/resources with existing S01, no new fixed SLO without measurements.
+
+### AI04 Interfaces and local authorization (P1 PoC; implementation gated)
+
+| Surface | Role | Decision |
 | --- | --- | --- |
-| Claude Code | official lifecycle hooks (SessionStart, Notification, Stop等) | opt-in observer。hookはdecisionを返さず、既存approvalに介入しない。hook failureがagent作業を阻害しない方式をバージョンごとに検証 |
-| OpenCode | official plugin / session events | 対応バージョンのeventを検証。既存契約の利用を維持。server/network新設は別ADR |
-| Cursor/Codex/others | supported CLI/events/SDK (version dependent) | 対応可否を確認後adapter。非対応はmanual/launcher fallback |
-| SchneeEngineering | documented task/lane/run state | read-only integrationを先行。orchestratorのtask/approvalをSchneeGlassで置換しない |
-| Generic | explicit registration / user-operated terminal | unknownを許容、terminal screen scrapingを正本にしない |
+| Native UI | human authority, review, preview, settings/recovery | required |
+| CLI (schneeglassctl, provisional) | scriptable JSON state/actions; help, schema, version, exit code | first client candidate |
+| MCP | typed tools/resources, same application actions | stdio candidate; local authenticated transport PoC |
+| App Intents / Shortcuts | system-discoverable selected actions | later adapter; OS availability verify |
+| URL scheme | deep link to specific app screen/Glass | no secrets or mutation/authorization via untrusted URL |
+| Accessibility identifiers | stable UI test/navigation | retain VoiceOver, not a substitute for API |
+| HTTP/remote API | broader integrations | deferred; no new listener/network entitlement |
 
-参考 (2026-12-04): [Claude Code hooks](https://code.claude.com/docs/en/hooks)、[OpenCode server plugins](https://opencode.ai/docs/build/plugins/server)、[MCP transport specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。具体的なCLI version、schema互換、Sandbox適合は未検証。各providerの公開契約をpinしfixtureを作り、非公開内部ファイル/DB形式には依存しない。
+CLI/MCP use same catalog and result schema, JSON stdout vs diagnostics stderr, bounded request/response/timeouts, pagination, rate/size limit, no shell interpolation. Local IPC trust design first: stdio is a transport, same-user/PID/self-asserted identity is not enough. Validate client identity and OS/Sandbox feasibility, user-approved scoped grants, expiration, revocation, secure storage, audit of operation metadata only. If no safe transport works under current entitlements, ship in-app/read-only export/manual integration until separate ADR; no unsandboxed helper workaround. MCP annotations do not grant authorization. No automatic install or agent config edits. App Intents candidate reference: https://developer.apple.com/documentation/appintents ; actual macOS 15/26 supported actions must be tested, no claim all actions are Siri-accessible.
 
-Normalized metadata候補: schema_version, provider_id, installation_instance_id, provider_session_id, workspace_id, worktree_id (optional), run_id (optional), event_id, sequence (when supported), observed_at, received_at, status, capability flags, source/trust, freshness. session keyはprovider/instance/sessionの組で衝突防止。未知enumはunknown、schema不明は拒否/隔離。重複・順序逆転・遅延・disconnect・reconnect・session reuse・producer restartをテスト。event inputはuntrusted data、自由文は命令扱いしない。最小メタデータのみ受理し、prompt/tool input/output/terminal transcript/credential/raw environment/bookmarkの保存・転送なし。既定でopt-out（連携は明示有効化）。通知に機密テキストを含めず、既存設定を変更する場合はdiff表示/明示承認/rollback、無断上書きなし。保存件数/サイズ/TTL/処理頻度を上限化。
+Capability policy: default denied. User explicitly enables read_metadata, read_items (specific roots), control_layout (specific Glass/group), control_appearance, control_visibility separately. Narrow session grant permits repeated harmless UI edits without per-action prompts, with visible activity and revocation. New folder, asset import, external app/terminal launch, destructive registration removal or broad profile changes require native user-mediated confirmation as applicable. Grant does not override lock, file safety or OS permission. Confirmations bind exact operation/target/params digest/revision/expiry, not client self-approval. Malformed/untrusted inputs, prompt injection, replay, cross-profile access, expired/revoked grants, concurrent revisions, unauthorized local client, unavailable server and sensitive log redaction negative tests. No arbitrary filesystem/process access.
 
-### AG03 Agent Control API (P2, separate capability ADR)
+### AI05 Optional external desktop/window control (P2/P3, separate ADR)
 
-CLI (仮称 schneeglassctl) とMCPを共通のtyped application use-caseに接続する。GUI座標クリックや画面認識を通常の操作手段にせず、stable GlassID、schema-versioned JSON、明示的なerror code、request ID、capability discovery、dry-run、idempotency/revision conflictを契約にする。CLIのJSON出力とstderrを分離、MCPはstdio候補（HTTP listener/remote APIは初期scope外）。stdioは認可そのものではない。実行主体の認証、ユーザー承認済みclient/対象scope/expiry/revocation、実際のSandbox/IPC境界を先に検証。same-user/PIDやクライアント自己申告だけをtrustしない。実現可能な権限境界がない場合はread-only export/手動UIまでに縮小し、直接設定ファイル書換やunsandboxed helperで迂回しない。
+Potential later user value: align SchneeGlass with editor/Terminal/Finder windows, arrange selected existing app windows, focus or move them across displays. Not required for first AI layout release. This crosses current AGENTS.md ban on adding Accessibility permission and may conflict with App Sandbox. Apple public AXUIElement and AXIsProcessTrustedWithOptions are evaluation candidates (https://developer.apple.com/documentation/applicationservices/axuielement_h, https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions). Availability of AX APIs does not prove Sandbox compatibility or permissions. No permission changes in this proposal.
 
-| Use case (proposed names, not commands yet) | Policy |
-| --- | --- |
-| capabilities / list_glasses / list_profiles | opt-in, granted scope only, paths/credentials redacted |
-| get_glass_state / list_agent_sessions | read-only metadata, timestamps/freshness |
-| list_visible_items | explicit per-root grant, bounded/paged result, metadata minimization, 500-item contract |
-| preview_layout / preview_appearance | dry-run, no disk/FS mutation, return normalized change |
-| focus_glass / set_visibility | separately granted low-risk UI action; explicit scope and error semantics |
-| apply_appearance / switch_profile | preview plus user-approved exact diff/revision/target, rollback; no hidden file operations |
-| request_folder_access / launch_agent | user-mediated native flow only; no background grant/auto-run |
-| arbitrary shell / write/delete/move user file / approve agent / read secrets | not exposed |
+Options: (1) own Glass windows only (default); (2) explicit handoff to user-installed window manager/Shortcuts through supported interface (PoC); (3) separate opt-in external-window adapter only after owner-approved ADR, threat model and macOS 15/26 Sandbox/TCC tests. No private CGS API, screen recording, input injection, unrestricted system control, privileged helper or Sandbox bypass. Do not silently request permissions. If approved later, expose narrow list/move/resize/focus for explicit app/window allowlist only, minimized/fullscreen/unsupported windows and modal dialogs handled as unsupported/busy. No title/content collection unless separately granted, no password fields, no arbitrary clicks or typing, no close/quit/process kill or file mutations. Distinguish external window IDs as ephemeral; revalidate actual target and read-back. Permission denied/revoked, app exit, topology/Space changes, cross-app failure and rollback must be tested. If incompatible, keep first-party Glass layout and handoff as fallback. Whole desktop control and OS wallpaper changes are not implied by this proposal.
 
-APIは初期read-onlyでdefault-deny、writeは別ADR後。MCP tool annotationsは権限境界にしない。承認は外部agentの引数ではなくユーザーの正規UIにbindingし、対象ID/operation/params digest/revision/expiryに限定。一回限りの承認を他の操作へ流用できない。prompt injection、malformed/oversized JSON、unknown fields、stale ID、cross-profile access、replay、concurrent updates、revoked grants、IPC unauthenticated client、log redactionをnegative fixtureにする。API/CLIから既存File Safety/Recoveryを迂回しない。
+### AI06 Agent-ready UI / verification
 
-### AG04 Agent-ready repository / UI validation (P1 independent)
+Stable accessibilityIdentifier separate from localized label; architecture/feature index, deterministic synthetic workspace and test fixtures, existing snapshot harness, UI test launch mode only for test build. No unauthenticated debug endpoint or actual user data in production tests. UI actions and CLI/MCP action contract parity tests must assert same validation/error and committed state; capability catalog generated/checked against implemented handlers. Include usage examples and machine-readable schema for agent discovery. No requirement for provider adapters or agent management.
 
-既存AGENTS.mdを正本として、機能index、architecture map、担当ファイル/禁止領域、関連ADR、変更ごとの受入条件/実行コマンド/必要環境/失敗時rollbackをtaskに記録。SwiftUI/AppKitの主要controlにstable accessibilityIdentifierを導入する候補（日本語/英語labelと分離、既存VoiceOver semanticsを維持）。テスト向けsynthetic demo workspaceとdeterministic state fixture、既存snapshot harness、macOS UI test/launch argumentのPoC。production buildに無認証debug endpoint・自動許可・実ユーザーデータを入れない。Linuxで可能なstatic checksとmacOS実機/CIが必要な検証を分離。UI操作/画像生成/visual review/機能testの証跡を混同しない。OpenSpec導入は既存提案どおり別PoC。
-
-### AG rollout / gates
+### AI rollout / gates
 
 | Task | Delivery | Dependency |
 | --- | --- | --- |
-| AG04 | agent navigation/testability inventory, test fixture contract | A |
-| AG01a | generic profile + session registry + external handoff | F, A |
-| AG02a | normalized event contract and synthetic fixtures | A |
-| AG02b | opt-in Claude Code observer PoC | AG02a, IPC/permissions review |
-| AG02c | OpenCode adapter PoC | AG02a, IPC/permissions review |
-| AG01b | dashboard/inbox with real metadata | AG01a, AG02b/c or manual fallback |
-| AG03a | CLI/MCP read-only contract and authenticated transport PoC | AG02a, independent ADR |
-| AG03b | UI-only scoped mutations | AG03a, explicit approval ADR |
-| AG05 | embedded session and worktree/orchestrator integrations | G/K and approved relevant boundaries |
+| AI01a | inventory existing Use Cases, stable IDs/catalog/error/revision contract | A |
+| AI03a | pure semantic layout planner, display geometry, constraints and synthetic tests | AI01a |
+| AI03b | in-app preview/apply/read-back/undo of own Glass placement, existing persistence | AI03a |
+| AI04a | local IPC/client authorization PoC and read-only CLI | AI01a + independent ADR |
+| AI04b | MCP read-only adapter and capability discovery | AI04a |
+| AI03c | scoped layout/visibility write actions via CLI/MCP | AI03b/AI04a/b + grants |
+| AI02a | appearance, file views, profiles action parity as features land | B/C/D, FX, WS |
+| AI06 | agent-readable docs, stable IDs and UI fixtures | independent, A |
+| AI05 | optional external window handoff/control evaluation | AI03c + separate owner decision |
 
-初期受入: 4 session synthetic fixtureで対象を誤らず一覧/検索/focusでき、waiting-for-approvalを通知し、unknown/stale/disconnectを明示、再起動で外部commandを自動実行しない。1/4/8/16 sessionのevent floodとメモリ/CPU/latencyを測定、agent子processを本体と分ける。既存File Safety・release gates・macOS 15/26の実機QA維持。AG02/03の権限/IPCがblockedでも外部launcher/appearance/file UX/AG04は継続。Claude Code/Cursor等の実セッションと課金はユーザーの既存契約下での明示実行に限定する。
+Core/Design/Developer lanes coordinate action contract; shared file owner remains explicit. Prioritize AI03 layout and AI04 read-only/authorized interface without waiting for embedded terminal or all Glass types. Existing release gates remain intact; AI05 is not a dependency for v1.0. Actual CLI/MCP/App Intents/IPC, OS permissions, performance and native UI behavior are unverified until PoC/CI/manual QA. No agent config or provider changes authorized.
 
 ## 7. Workspace / differentiation
 
@@ -175,7 +197,7 @@ Priority denotes product sequencing, not existing v1.0 gate severity. Each task 
 | J | Core | typed containerの最小拡張、2nd content（Note等の非実行型から可） | B,C + concrete second use case |
 | K | Developer | Terminal Glass | J,G + separate ADR |
 | L | Workspace | groups/tabs/profiles and productivity surfaces, individual PRs | J |
-| M | Developer + Core | AG01–AG05 agent integration (AG04 independent) | F / G / K / approved capability ADR, per AG rollout |
+| M | Core + Developer | AI01–AI06 shared actions, AI layout control, CLI/MCP (AI06 independent) | A / action contract / scoped IPC ADR; external windows separately gated |
 | Q | Quality | #652/#561/#589、既存release tracks #547/#519/#520 | existing |
 
 Lane owner: CoreはDomain/Persistence contractとschema migration、DesignはDesignSystemとappearance UI、File UXはfile interaction、Developerはexternal handoff/isolated PoC、Qualityはtests/CI/QA。共有ファイル（GlassModels.swift、CompositionRoot.swift、Package.swift、DesktopGlassPanelCoordinator.swift、SchneeGlassDesktopGlassView.swift）は明示owner/順次integration。複数laneから同時変更しない。別branch/worktree、対象ファイルallowlist、依存PRのHEAD固定、変更後のbase再照合。リリース候補生成中はmain凍結範囲を調整し、exact-mainが変わったら既存方針どおり候補/QAを再実施。管理者・実機のみblockedの場合は独立したタスクを継続。CI予算を無視した無関係な重複buildは避けるがrequired checksは省略しない。
@@ -204,5 +226,6 @@ OpenSpecは現mainに未導入。導入の可否は別小規模PoCで検証し�
 - [ ] Embedded terminal go/no-go and non-destructive boundary separately approved.
 - [ ] Feature/lane ownership and shared file integration order agreed.
 - [ ] Each feature's tests and real-device gaps recorded.
-- [ ] Agent event provenance/freshness, human approval boundary, scoped local API and fallback agreed before integration.
+- [ ] Shared action catalog, scoped local API, semantic layout geometry, revision/undo, human approval boundary and fallback agreed before integration.
+- [ ] External-window automation is separately gated and not required for own-Glass control.
 - [ ] No automatic merge/release/credential/admin mutation authorized by this proposal.
