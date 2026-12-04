@@ -89,6 +89,70 @@ PoC成果物は go/no-go report（採用version、証跡、制約、未検証、
 - D05 Developer Glass: Git branch/statusのread-only情報、worktree一覧、editor導線。Git subprocessの副作用（index refresh/hooks/config/helper）を検証し、無断変更なし。read-onlyを証明できなければ外部アプリ導線。
 - D06 Agent/session status: Claude Code/OpenCode/SchneeEngineering等の明示起動・状態の可視化。未検出をidle扱いにしない。勝手なcommand実行・承認代行・ログ収集は対象外。Task Runner/SSH/Docker/任意networkは別権限ADR。
 
+## 6A. Agent-friendly workspace and integration (D06 detail)
+
+Goal: 人間が複数の既存AI開発エージェントを扱いやすくする (Agent Console)、外部エージェントが許可済みのGlass操作を機械可読に利用する (Agent Control API)、本リポジトリの開発エージェントがUI/仕様/テストを理解しやすくする (Agent-ready development)。SchneeGlass自身はLLM、課金router、自律開発scheduler、承認brokerを再実装しない。SchneeEngineering等の既存orchestratorがtask/lane/approvalの正本、各harnessがsession/permissionの正本、SchneeGlassがローカル表示・明示的handoffを担う。既存契約・CLI設定・providerを変更しない。
+
+### AG01 Agent Console / first usable slice (P1)
+
+- Project/Glass/Worktreeごとに登録済みagent profile（表示名、harness種別、明示選択した外部app/launch preset、利用可能機能）を作る。Claude Code/OpenCode/Cursor/Codex等は候補、generic terminal/manual profileを必須fallback。特定モデルやproviderの使用を強制しない。実行ファイル、バージョン、cwd、起動方式は事前検証。secret/env値は設定・exportへ含めない。
+- Session一覧: project、worktree、branch（取得できた場合）、agent名、task/role、状態、更新時刻、接続状態、操作導線。状態は unknown/starting/working/waiting-for-input/waiting-for-approval/idle/completed/failed/disconnected など、providerが提供した意味のみmapping。process存在だけではworking/idle/完了を推定しない。状態取得不可はunknown、古い状態はstale。
+- 最初は外部terminal/editorへの明示handoff、登録済みsessionの一覧・focus/再接続導線、通知のみ。外部terminalの任意コマンド注入、入力の横取り、全process監視、勝手なhook設定、権限付与は行わない。embedded terminal/interactive controlはD02/D03と別ADRを通過した後。
+- 承認待ち/入力待ちをまとめたInbox、通知の重複排除/抑制、対象sessionに移動。実際の承認はharnessの正規画面で人が行う。SchneeGlassの通知操作で承認したことにしない。AI間の自動入力broadcast/一括approveは対象外。
+- 明示的なsession resume候補表示。providerが対応する場合のみresumeし、再起動後は自動launch/prompt再送/command replayをしない。session identityを確認できない場合は再接続を提案する。消去は登録解除であり、外部process/worktreeの削除ではない。
+- 将来: projectごとの役割別session（frontend/backend/test/review）、taskとのbinding、branch/worktreeの競合警告、進捗/テスト/PRリンク。作業実績はprovider/orchestratorの明示eventに限定し、会話内容から完了/成功を推測しない。model/token/costはproviderが正規に提供する場合だけ表示、未取得はunknown。
+
+### AG02 Provider adapter / normalized events
+
+| Adapter | 入力候補 | 初期方針 |
+| --- | --- | --- |
+| Claude Code | official lifecycle hooks (SessionStart, Notification, Stop等) | opt-in observer。hookはdecisionを返さず、既存approvalに介入しない。hook failureがagent作業を阻害しない方式をバージョンごとに検証 |
+| OpenCode | official plugin / session events | 対応バージョンのeventを検証。既存契約の利用を維持。server/network新設は別ADR |
+| Cursor/Codex/others | supported CLI/events/SDK (version dependent) | 対応可否を確認後adapter。非対応はmanual/launcher fallback |
+| SchneeEngineering | documented task/lane/run state | read-only integrationを先行。orchestratorのtask/approvalをSchneeGlassで置換しない |
+| Generic | explicit registration / user-operated terminal | unknownを許容、terminal screen scrapingを正本にしない |
+
+参考 (2026-12-04): [Claude Code hooks](https://code.claude.com/docs/en/hooks)、[OpenCode server plugins](https://opencode.ai/docs/build/plugins/server)、[MCP transport specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。具体的なCLI version、schema互換、Sandbox適合は未検証。各providerの公開契約をpinしfixtureを作り、非公開内部ファイル/DB形式には依存しない。
+
+Normalized metadata候補: schema_version, provider_id, installation_instance_id, provider_session_id, workspace_id, worktree_id (optional), run_id (optional), event_id, sequence (when supported), observed_at, received_at, status, capability flags, source/trust, freshness. session keyはprovider/instance/sessionの組で衝突防止。未知enumはunknown、schema不明は拒否/隔離。重複・順序逆転・遅延・disconnect・reconnect・session reuse・producer restartをテスト。event inputはuntrusted data、自由文は命令扱いしない。最小メタデータのみ受理し、prompt/tool input/output/terminal transcript/credential/raw environment/bookmarkの保存・転送なし。既定でopt-out（連携は明示有効化）。通知に機密テキストを含めず、既存設定を変更する場合はdiff表示/明示承認/rollback、無断上書きなし。保存件数/サイズ/TTL/処理頻度を上限化。
+
+### AG03 Agent Control API (P2, separate capability ADR)
+
+CLI (仮称 schneeglassctl) とMCPを共通のtyped application use-caseに接続する。GUI座標クリックや画面認識を通常の操作手段にせず、stable GlassID、schema-versioned JSON、明示的なerror code、request ID、capability discovery、dry-run、idempotency/revision conflictを契約にする。CLIのJSON出力とstderrを分離、MCPはstdio候補（HTTP listener/remote APIは初期scope外）。stdioは認可そのものではない。実行主体の認証、ユーザー承認済みclient/対象scope/expiry/revocation、実際のSandbox/IPC境界を先に検証。same-user/PIDやクライアント自己申告だけをtrustしない。実現可能な権限境界がない場合はread-only export/手動UIまでに縮小し、直接設定ファイル書換やunsandboxed helperで迂回しない。
+
+| Use case (proposed names, not commands yet) | Policy |
+| --- | --- |
+| capabilities / list_glasses / list_profiles | opt-in, granted scope only, paths/credentials redacted |
+| get_glass_state / list_agent_sessions | read-only metadata, timestamps/freshness |
+| list_visible_items | explicit per-root grant, bounded/paged result, metadata minimization, 500-item contract |
+| preview_layout / preview_appearance | dry-run, no disk/FS mutation, return normalized change |
+| focus_glass / set_visibility | separately granted low-risk UI action; explicit scope and error semantics |
+| apply_appearance / switch_profile | preview plus user-approved exact diff/revision/target, rollback; no hidden file operations |
+| request_folder_access / launch_agent | user-mediated native flow only; no background grant/auto-run |
+| arbitrary shell / write/delete/move user file / approve agent / read secrets | not exposed |
+
+APIは初期read-onlyでdefault-deny、writeは別ADR後。MCP tool annotationsは権限境界にしない。承認は外部agentの引数ではなくユーザーの正規UIにbindingし、対象ID/operation/params digest/revision/expiryに限定。一回限りの承認を他の操作へ流用できない。prompt injection、malformed/oversized JSON、unknown fields、stale ID、cross-profile access、replay、concurrent updates、revoked grants、IPC unauthenticated client、log redactionをnegative fixtureにする。API/CLIから既存File Safety/Recoveryを迂回しない。
+
+### AG04 Agent-ready repository / UI validation (P1 independent)
+
+既存AGENTS.mdを正本として、機能index、architecture map、担当ファイル/禁止領域、関連ADR、変更ごとの受入条件/実行コマンド/必要環境/失敗時rollbackをtaskに記録。SwiftUI/AppKitの主要controlにstable accessibilityIdentifierを導入する候補（日本語/英語labelと分離、既存VoiceOver semanticsを維持）。テスト向けsynthetic demo workspaceとdeterministic state fixture、既存snapshot harness、macOS UI test/launch argumentのPoC。production buildに無認証debug endpoint・自動許可・実ユーザーデータを入れない。Linuxで可能なstatic checksとmacOS実機/CIが必要な検証を分離。UI操作/画像生成/visual review/機能testの証跡を混同しない。OpenSpec導入は既存提案どおり別PoC。
+
+### AG rollout / gates
+
+| Task | Delivery | Dependency |
+| --- | --- | --- |
+| AG04 | agent navigation/testability inventory, test fixture contract | A |
+| AG01a | generic profile + session registry + external handoff | F, A |
+| AG02a | normalized event contract and synthetic fixtures | A |
+| AG02b | opt-in Claude Code observer PoC | AG02a, IPC/permissions review |
+| AG02c | OpenCode adapter PoC | AG02a, IPC/permissions review |
+| AG01b | dashboard/inbox with real metadata | AG01a, AG02b/c or manual fallback |
+| AG03a | CLI/MCP read-only contract and authenticated transport PoC | AG02a, independent ADR |
+| AG03b | UI-only scoped mutations | AG03a, explicit approval ADR |
+| AG05 | embedded session and worktree/orchestrator integrations | G/K and approved relevant boundaries |
+
+初期受入: 4 session synthetic fixtureで対象を誤らず一覧/検索/focusでき、waiting-for-approvalを通知し、unknown/stale/disconnectを明示、再起動で外部commandを自動実行しない。1/4/8/16 sessionのevent floodとメモリ/CPU/latencyを測定、agent子processを本体と分ける。既存File Safety・release gates・macOS 15/26の実機QA維持。AG02/03の権限/IPCがblockedでも外部launcher/appearance/file UX/AG04は継続。Claude Code/Cursor等の実セッションと課金はユーザーの既存契約下での明示実行に限定する。
+
 ## 7. Workspace / differentiation
 
 WS01 collapse/expand、可視性、簡単な整列。WS02 tabs/splits（最小サイズ、keyboard focus、content lifecycle）。WS03 groups/profiles、monitorごとの配置とatomic切替、失敗時は旧profileへ戻す。WS04 launcher/note/shelf、WS05 smart/recent/preview、WS06 developer/monitor。まず既存Folder Glass + 外観 + launcherを完成させ、2種類目の実用途が確定した段階でtyped containerへ拡張する。profile切替でcopy/recoveryを中断・誤接続しない。画面外panelは既存reachability recoveryへ委譲。外部widget/runtime plugin、Web/Calendar統合は初期scope外。
@@ -111,6 +175,7 @@ Priority denotes product sequencing, not existing v1.0 gate severity. Each task 
 | J | Core | typed containerの最小拡張、2nd content（Note等の非実行型から可） | B,C + concrete second use case |
 | K | Developer | Terminal Glass | J,G + separate ADR |
 | L | Workspace | groups/tabs/profiles and productivity surfaces, individual PRs | J |
+| M | Developer + Core | AG01–AG05 agent integration (AG04 independent) | F / G / K / approved capability ADR, per AG rollout |
 | Q | Quality | #652/#561/#589、既存release tracks #547/#519/#520 | existing |
 
 Lane owner: CoreはDomain/Persistence contractとschema migration、DesignはDesignSystemとappearance UI、File UXはfile interaction、Developerはexternal handoff/isolated PoC、Qualityはtests/CI/QA。共有ファイル（GlassModels.swift、CompositionRoot.swift、Package.swift、DesktopGlassPanelCoordinator.swift、SchneeGlassDesktopGlassView.swift）は明示owner/順次integration。複数laneから同時変更しない。別branch/worktree、対象ファイルallowlist、依存PRのHEAD固定、変更後のbase再照合。リリース候補生成中はmain凍結範囲を調整し、exact-mainが変わったら既存方針どおり候補/QAを再実施。管理者・実機のみblockedの場合は独立したタスクを継続。CI予算を無視した無関係な重複buildは避けるがrequired checksは省略しない。
@@ -139,4 +204,5 @@ OpenSpecは現mainに未導入。導入の可否は別小規模PoCで検証し�
 - [ ] Embedded terminal go/no-go and non-destructive boundary separately approved.
 - [ ] Feature/lane ownership and shared file integration order agreed.
 - [ ] Each feature's tests and real-device gaps recorded.
+- [ ] Agent event provenance/freshness, human approval boundary, scoped local API and fallback agreed before integration.
 - [ ] No automatic merge/release/credential/admin mutation authorized by this proposal.
