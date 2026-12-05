@@ -915,7 +915,9 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     let material = windowPreferences.backgroundMaterial(for: glassID)
     let opacity = windowPreferences.opacityPreset(for: glassID)
     let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-    let editor = DesktopGlassAppearanceEditor(material: material, opacity: opacity, locale: locale) {
+    let editor = DesktopGlassAppearanceEditor(
+      material: material, opacity: opacity, locale: locale
+    ) {
       [weak self, weak panel] selectedMaterial, selectedOpacity in
       guard let self, let panel, self.panels[glassID]?.panel === panel else {
         return
