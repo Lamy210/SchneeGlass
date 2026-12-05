@@ -196,32 +196,6 @@ struct DesktopGlassSurface: View {
     return min(max(backgroundOpacity, 0.7), 1)
   }
 
-  private var glassBackground: AnyShapeStyle {
-    if reduceTransparency {
-      return AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
-    }
-
-    // Use the ShapeStyle background overload, as the original surface did.
-    // Filling a separate Rectangle loses the material environment of its content.
-    let opacity = effectiveBackgroundOpacity
-    switch backgroundMaterial {
-    case .regular:
-      return opacity == 1
-        ? AnyShapeStyle(Material.regular)
-        : AnyShapeStyle(Material.regular.opacity(opacity))
-    case .thin:
-      return opacity == 1
-        ? AnyShapeStyle(Material.thin)
-        : AnyShapeStyle(Material.thin.opacity(opacity))
-    case .thick:
-      return opacity == 1
-        ? AnyShapeStyle(Material.thick)
-        : AnyShapeStyle(Material.thick.opacity(opacity))
-    case .solid:
-      return AnyShapeStyle(Color(nsColor: .windowBackgroundColor).opacity(opacity))
-    }
-  }
-
   var body: some View {
     VStack(alignment: .leading, spacing: SchneeGlassSpacing.surfaceContent) {
       header
@@ -229,7 +203,12 @@ struct DesktopGlassSurface: View {
     }
     .padding(SchneeGlassPadding.desktopGlass)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(glassBackground)
+    .modifier(
+      DesktopGlassBackgroundModifier(
+        material: backgroundMaterial,
+        opacity: effectiveBackgroundOpacity,
+        reduceTransparency: reduceTransparency
+      ))
     .overlay {
       RoundedRectangle(cornerRadius: SchneeGlassRadius.glassSurface, style: .continuous)
         .stroke(borderStyle, lineWidth: borderWidth)
@@ -732,6 +711,34 @@ private struct DesktopFileContent: View {
             item: item, onOpen: onOpen, onReveal: onReveal, displayMode: .list
           )
         }
+      }
+    }
+  }
+}
+
+private struct DesktopGlassBackgroundModifier: ViewModifier {
+  let material: GlassBackgroundMaterial
+  let opacity: Double
+  let reduceTransparency: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if material == .regular && opacity == 1 {
+      // Preserve the original native background overload for the default preset.
+      // Native Material itself respects the system transparency preference.
+      content.background(.regularMaterial)
+    } else if reduceTransparency {
+      content.background(Color(nsColor: .windowBackgroundColor))
+    } else {
+      switch material {
+      case .regular:
+        content.background(Material.regular.opacity(opacity))
+      case .thin:
+        content.background(Material.thin.opacity(opacity))
+      case .thick:
+        content.background(Material.thick.opacity(opacity))
+      case .solid:
+        content.background(Color(nsColor: .windowBackgroundColor).opacity(opacity))
       }
     }
   }
