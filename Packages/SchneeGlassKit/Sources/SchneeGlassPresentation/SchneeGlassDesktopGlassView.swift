@@ -718,9 +718,40 @@ private struct DesktopFileContent: View {
 }
 
 private struct DesktopGlassBackgroundModifier: ViewModifier {
+  @Environment(\.colorScheme) private var colorScheme
   let material: GlassBackgroundMaterial
   let opacity: Double
   let reduceTransparency: Bool
+
+  private var gradient: LinearGradient {
+    let dark = colorScheme == .dark
+    let tint: Color
+    switch material {
+    case .auroraGradient:
+      if dark {
+        tint = Color(red: 0.06, green: 0.20, blue: 0.20)
+      } else {
+        tint = Color(red: 0.79, green: 0.92, blue: 0.88)
+      }
+    case .midnightGradient:
+      if dark {
+        tint = Color(red: 0.10, green: 0.13, blue: 0.25)
+      } else {
+        tint = Color(red: 0.82, green: 0.86, blue: 0.97)
+      }
+    case .roseGradient:
+      if dark {
+        tint = Color(red: 0.23, green: 0.10, blue: 0.16)
+      } else {
+        tint = Color(red: 0.97, green: 0.84, blue: 0.90)
+      }
+    default:
+      tint = dark ? .black : .white
+    }
+    return LinearGradient(
+      colors: [dark ? .black : .white, tint],
+      startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
 
   @ViewBuilder
   func body(content: Content) -> some View {
@@ -740,6 +771,8 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
         content.background(Material.thick.opacity(opacity))
       case .solid:
         content.background(Color(nsColor: .windowBackgroundColor).opacity(opacity))
+      case .auroraGradient, .midnightGradient, .roseGradient:
+        content.background(gradient.opacity(opacity))
       }
     }
   }
