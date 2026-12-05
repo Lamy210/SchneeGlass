@@ -1,4 +1,5 @@
 import AppKit
+import SchneeGlassDomain
 import SchneeGlassApplication
 import SchneeGlassMacOSAdapter
 import SchneeGlassPresentation
@@ -227,6 +228,22 @@ private struct SchneeGlassMenuBarContent: View {
 
     Divider()
 
+    Menu(SchneeGlassMenuText.arrangeGlasses.resolve(locale: locale)) {
+      Button(SchneeGlassMenuText.arrangeGrid.resolve(locale: locale)) {
+        requestGlassArrangement(coordinator: panelCoordinator, locale: locale, columns: 0)
+      }
+      Button(SchneeGlassMenuText.arrangeRow.resolve(locale: locale)) {
+        requestGlassArrangement(coordinator: panelCoordinator, locale: locale, columns: nil)
+      }
+      Button(SchneeGlassMenuText.arrangeColumn.resolve(locale: locale)) {
+        requestGlassArrangement(coordinator: panelCoordinator, locale: locale, columns: 1)
+      }
+      Button(SchneeGlassMenuText.undoLayout.resolve(locale: locale)) {
+        requestGlassArrangement(coordinator: panelCoordinator, locale: locale, isUndo: true)
+      }
+    }
+    .disabled(model.glasses.isEmpty || !model.canMutateConfiguration)
+
     Button(SchneeGlassMenuText.resetPositions.resolve(locale: locale)) {
       requestGlassPositionReset(coordinator: panelCoordinator, locale: locale)
     }
@@ -240,6 +257,42 @@ private struct SchneeGlassMenuBarContent: View {
 
     Button(SchneeGlassMenuText.quit.resolve(locale: locale)) {
       NSApplication.shared.terminate(nil)
+    }
+  }
+}
+
+@MainActor
+private func requestGlassArrangement(
+  coordinator: DesktopGlassPanelCoordinator,
+  locale: Locale,
+  columns: Int? = 0,
+  isUndo: Bool = false
+) {
+  let preview: GlassLayoutPreview
+  do {
+    preview = try isUndo
+      ? coordinator.prepareLayoutUndo()
+      : coordinator.prepareArrangement(columns: columns)
+  } catch {
+    presentResetFailure(
+      message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
+    return
+  }
+  let confirmation = NSAlert()
+  confirmation.messageText =
+    (isUndo ? SchneeGlassMenuText.undoLayout : .arrangeGlasses).resolve(locale: locale)
+  confirmation.informativeText =
+    SchneeGlassMenuText.layoutConfirmation.resolve(locale: locale)
+    + "\n" + String(preview.after.count)
+  confirmation.addButton(withTitle: SchneeGlassMenuText.layoutApply.resolve(locale: locale))
+  confirmation.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+  guard confirmation.runModal() == .alertFirstButtonReturn else {
+    return
+  }
+  Task { @MainActor in
+    if !(await coordinator.applyLayout(preview, isUndo: isUndo)) {
+      presentResetFailure(
+        message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
     }
   }
 }

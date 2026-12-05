@@ -219,6 +219,14 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuShowGlass
   case menuHideGlass
   case menuResetPositions
+  case menuArrangeGlasses
+  case menuArrangeGrid
+  case menuArrangeRow
+  case menuArrangeColumn
+  case menuUndoLayout
+  case menuLayoutConfirmation
+  case menuLayoutApply
+  case menuLayoutUnavailable
   case menuSettings
   case menuQuit
   case menuStartupFailed
@@ -531,6 +539,14 @@ public enum SchneeGlassCopyRecoveryText: CaseIterable {
 
 /// App-host commands and position-reset notifications.
 public enum SchneeGlassMenuText: CaseIterable {
+  case arrangeGlasses
+  case arrangeGrid
+  case arrangeRow
+  case arrangeColumn
+  case undoLayout
+  case layoutConfirmation
+  case layoutApply
+  case layoutUnavailable
   case glasses
   case addGlass
   case showAll
@@ -569,6 +585,22 @@ public enum SchneeGlassMenuText: CaseIterable {
       key = .menuHideGlass
     case .resetPositions:
       key = .menuResetPositions
+    case .arrangeGlasses:
+      key = .menuArrangeGlasses
+    case .arrangeGrid:
+      key = .menuArrangeGrid
+    case .arrangeRow:
+      key = .menuArrangeRow
+    case .arrangeColumn:
+      key = .menuArrangeColumn
+    case .undoLayout:
+      key = .menuUndoLayout
+    case .layoutConfirmation:
+      key = .menuLayoutConfirmation
+    case .layoutApply:
+      key = .menuLayoutApply
+    case .layoutUnavailable:
+      key = .menuLayoutUnavailable
     case .settings:
       key = .menuSettings
     case .quit:
