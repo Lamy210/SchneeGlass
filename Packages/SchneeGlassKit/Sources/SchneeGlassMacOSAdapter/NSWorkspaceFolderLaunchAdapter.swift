@@ -17,8 +17,9 @@ public final class NSWorkspaceFolderLaunchAdapter: WorkspaceFolderLaunching {
     case .visualStudioCode:
       bundleIdentifier = "com.microsoft.VSCode"
     }
-    guard let applicationURL = NSWorkspace.shared.urlForApplication(
-      withBundleIdentifier: bundleIdentifier)
+    guard
+      let applicationURL = NSWorkspace.shared.urlForApplication(
+        withBundleIdentifier: bundleIdentifier)
     else {
       return .unavailable
     }
