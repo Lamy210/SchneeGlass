@@ -208,7 +208,8 @@ struct DesktopGlassSurface: View {
         material: backgroundMaterial,
         opacity: effectiveBackgroundOpacity,
         reduceTransparency: reduceTransparency
-      ))
+      )
+    )
     .overlay {
       RoundedRectangle(cornerRadius: SchneeGlassRadius.glassSurface, style: .continuous)
         .stroke(borderStyle, lineWidth: borderWidth)
