@@ -196,21 +196,29 @@ struct DesktopGlassSurface: View {
     return min(max(backgroundOpacity, 0.7), 1)
   }
 
-  @ViewBuilder
-  private var glassBackground: some View {
+  private var glassBackground: AnyShapeStyle {
     if reduceTransparency {
-      Rectangle().fill(Color(nsColor: .windowBackgroundColor))
-    } else {
-      switch backgroundMaterial {
-      case .regular:
-        Rectangle().fill(.regularMaterial).opacity(effectiveBackgroundOpacity)
-      case .thin:
-        Rectangle().fill(.thinMaterial).opacity(effectiveBackgroundOpacity)
-      case .thick:
-        Rectangle().fill(.thickMaterial).opacity(effectiveBackgroundOpacity)
-      case .solid:
-        Rectangle().fill(Color(nsColor: .windowBackgroundColor)).opacity(effectiveBackgroundOpacity)
-      }
+      return AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
+    }
+
+    // Use the ShapeStyle background overload, as the original surface did.
+    // Filling a separate Rectangle loses the material environment of its content.
+    let opacity = effectiveBackgroundOpacity
+    switch backgroundMaterial {
+    case .regular:
+      return opacity == 1
+        ? AnyShapeStyle(Material.regular)
+        : AnyShapeStyle(Material.regular.opacity(opacity))
+    case .thin:
+      return opacity == 1
+        ? AnyShapeStyle(Material.thin)
+        : AnyShapeStyle(Material.thin.opacity(opacity))
+    case .thick:
+      return opacity == 1
+        ? AnyShapeStyle(Material.thick)
+        : AnyShapeStyle(Material.thick.opacity(opacity))
+    case .solid:
+      return AnyShapeStyle(Color(nsColor: .windowBackgroundColor).opacity(opacity))
     }
   }
 
@@ -221,9 +229,7 @@ struct DesktopGlassSurface: View {
     }
     .padding(SchneeGlassPadding.desktopGlass)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background {
-      glassBackground
-    }
+    .background(glassBackground)
     .overlay {
       RoundedRectangle(cornerRadius: SchneeGlassRadius.glassSurface, style: .continuous)
         .stroke(borderStyle, lineWidth: borderWidth)
