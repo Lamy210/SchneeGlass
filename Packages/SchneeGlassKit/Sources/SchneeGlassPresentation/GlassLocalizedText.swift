@@ -237,6 +237,11 @@ enum GlassLocalizedText: String, CaseIterable {
   case panelStopAllSpaces
   case panelShowAllSpaces
   case panelOpacity
+  case panelBackgroundMaterial
+  case panelMaterialRegular
+  case panelMaterialThin
+  case panelMaterialThick
+  case panelMaterialSolid
   case panelCompactTiles
   case panelDisableCompactTiles
   case panelEnableCompactTiles
@@ -602,6 +607,11 @@ public enum SchneeGlassMenuText: CaseIterable {
 
 /// Desktop panel window controls and rename confirmation.
 public enum SchneeGlassPanelText: CaseIterable {
+  case backgroundMaterial
+  case materialRegular
+  case materialThin
+  case materialThick
+  case materialSolid
   case unlockPosition
   case lockPosition
   case stopKeepOnTop
@@ -649,6 +659,16 @@ public enum SchneeGlassPanelText: CaseIterable {
       key = .panelStopAllSpaces
     case .showAllSpaces:
       key = .panelShowAllSpaces
+    case .backgroundMaterial:
+      key = .panelBackgroundMaterial
+    case .materialRegular:
+      key = .panelMaterialRegular
+    case .materialThin:
+      key = .panelMaterialThin
+    case .materialThick:
+      key = .panelMaterialThick
+    case .materialSolid:
+      key = .panelMaterialSolid
     case .compactTiles:
       key = .panelCompactTiles
     case .disableCompactTiles:

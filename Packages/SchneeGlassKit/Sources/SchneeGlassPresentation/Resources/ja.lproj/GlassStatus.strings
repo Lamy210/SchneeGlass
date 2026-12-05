@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "最前面に表示";
 "panelStopAllSpaces" = "すべての操作スペースでの表示を解除";
 "panelShowAllSpaces" = "すべての操作スペースに表示";
-"panelOpacity" = "不透明度 %@";
+"panelOpacity" = "背景の不透明度 %@";
+"panelBackgroundMaterial" = "背景マテリアル";
+"panelMaterialRegular" = "標準のすりガラス";
+"panelMaterialThin" = "透明感のあるすりガラス";
+"panelMaterialThick" = "濃いすりガラス";
+"panelMaterialSolid" = "単色背景";
 "panelCompactTiles" = "コンパクトなファイルタイル";
 "panelDisableCompactTiles" = "コンパクトなファイルタイルを無効化";
 "panelEnableCompactTiles" = "コンパクトなファイルタイルを有効化";

@@ -10,6 +10,8 @@ public struct SchneeGlassDesktopGlassView: View {
   private let fileGridDensity: DesktopGlassFileGridDensity
   private let fileSortOrder: DesktopGlassFileSortOrder
   private let foldersFirst: Bool
+  private let backgroundMaterial: GlassBackgroundMaterial
+  private let backgroundOpacity: Double
   private let persistedDisplayMode: GlassFileDisplayMode?
   private let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
 
@@ -19,6 +21,8 @@ public struct SchneeGlassDesktopGlassView: View {
     fileGridDensity: DesktopGlassFileGridDensity = .comfortable,
     fileSortOrder: DesktopGlassFileSortOrder = .nameAscending,
     foldersFirst: Bool = false,
+    backgroundMaterial: GlassBackgroundMaterial = .regular,
+    backgroundOpacity: Double = 1,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil
   ) {
@@ -27,6 +31,8 @@ public struct SchneeGlassDesktopGlassView: View {
     self.fileGridDensity = fileGridDensity
     self.fileSortOrder = fileSortOrder
     self.foldersFirst = foldersFirst
+    self.backgroundMaterial = backgroundMaterial
+    self.backgroundOpacity = backgroundOpacity
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
   }
@@ -39,6 +45,8 @@ public struct SchneeGlassDesktopGlassView: View {
           fileGridDensity: fileGridDensity,
           fileSortOrder: fileSortOrder,
           foldersFirst: foldersFirst,
+          backgroundMaterial: backgroundMaterial,
+          backgroundOpacity: backgroundOpacity,
           persistedDisplayMode: persistedDisplayMode,
           onDisplayModeChange: onDisplayModeChange,
           canChangeDisplayMode: model.hasAuthoritativeConfigurationSnapshot
@@ -97,10 +105,13 @@ public struct SchneeGlassDesktopGlassView: View {
 
 struct DesktopGlassSurface: View {
   @Environment(\.locale) private var locale
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   let entry: GlassWorkspaceEntry
   let fileGridDensity: DesktopGlassFileGridDensity
   let fileSortOrder: DesktopGlassFileSortOrder?
   let foldersFirst: Bool
+  let backgroundMaterial: GlassBackgroundMaterial
+  let backgroundOpacity: Double
   let persistedDisplayMode: GlassFileDisplayMode?
   let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
   let canChangeDisplayMode: Bool
@@ -137,6 +148,8 @@ struct DesktopGlassSurface: View {
     fileGridDensity: DesktopGlassFileGridDensity = .comfortable,
     fileSortOrder: DesktopGlassFileSortOrder? = nil,
     foldersFirst: Bool = false,
+    backgroundMaterial: GlassBackgroundMaterial = .regular,
+    backgroundOpacity: Double = 1,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil,
     canChangeDisplayMode: Bool = true,
@@ -157,6 +170,8 @@ struct DesktopGlassSurface: View {
     self.fileGridDensity = fileGridDensity
     self.fileSortOrder = fileSortOrder
     self.foldersFirst = foldersFirst
+    self.backgroundMaterial = backgroundMaterial
+    self.backgroundOpacity = backgroundOpacity
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
     self.canChangeDisplayMode = canChangeDisplayMode
@@ -174,6 +189,13 @@ struct DesktopGlassSurface: View {
     self.onPerformDrop = onPerformDrop
   }
 
+  private var effectiveBackgroundOpacity: Double {
+    guard backgroundOpacity.isFinite else {
+      return 1
+    }
+    return min(max(backgroundOpacity, 0.7), 1)
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: SchneeGlassSpacing.surfaceContent) {
       header
@@ -181,7 +203,13 @@ struct DesktopGlassSurface: View {
     }
     .padding(SchneeGlassPadding.desktopGlass)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(.regularMaterial)
+    .modifier(
+      DesktopGlassBackgroundModifier(
+        material: backgroundMaterial,
+        opacity: effectiveBackgroundOpacity,
+        reduceTransparency: reduceTransparency
+      )
+    )
     .overlay {
       RoundedRectangle(cornerRadius: SchneeGlassRadius.glassSurface, style: .continuous)
         .stroke(borderStyle, lineWidth: borderWidth)
@@ -684,6 +712,34 @@ private struct DesktopFileContent: View {
             item: item, onOpen: onOpen, onReveal: onReveal, displayMode: .list
           )
         }
+      }
+    }
+  }
+}
+
+private struct DesktopGlassBackgroundModifier: ViewModifier {
+  let material: GlassBackgroundMaterial
+  let opacity: Double
+  let reduceTransparency: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if material == .regular && opacity == 1 {
+      // Preserve the original native background overload for the default preset.
+      // Native Material itself respects the system transparency preference.
+      content.background(.regularMaterial)
+    } else if reduceTransparency {
+      content.background(Color(nsColor: .windowBackgroundColor))
+    } else {
+      switch material {
+      case .regular:
+        content.background(Material.regular.opacity(opacity))
+      case .thin:
+        content.background(Material.thin.opacity(opacity))
+      case .thick:
+        content.background(Material.thick.opacity(opacity))
+      case .solid:
+        content.background(Color(nsColor: .windowBackgroundColor).opacity(opacity))
       }
     }
   }
