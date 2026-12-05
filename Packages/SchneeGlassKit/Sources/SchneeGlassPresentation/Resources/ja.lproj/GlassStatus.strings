@@ -333,3 +333,11 @@
 "folderSelectionReconnectDetail" = "このGlassの元のフォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "folderSelectionRecoveryDetail" = "このGlassの元のコピー先フォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "settingsShortcutRecorder" = "すべてのGlassを表示・非表示にするグローバルショートカット";
+
+"panelMaterialAurora" = "オーロラグラデーション";
+"panelMaterialMidnight" = "ミッドナイトグラデーション";
+"panelMaterialRose" = "ローズグラデーション";
+"panelAppearanceStudio" = "外観スタジオ";
+"panelAppearancePreviewDetail" = "このGlassの背景をプレビューできます。保存で設定を反映し、キャンセルで保存済みの外観に戻します。";
+"panelAppearanceSave" = "外観を保存";
+"panelAppearanceConflict" = "Glassまたは設定が変更されたため、外観を保存できませんでした。";
