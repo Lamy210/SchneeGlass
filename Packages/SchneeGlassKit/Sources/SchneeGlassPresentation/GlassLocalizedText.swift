@@ -231,6 +231,10 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuResetFailed
   case menuResetFailureTitle
   case panelUnlockPosition
+  case panelOpenTerminal
+  case panelOpenVSCode
+  case panelLaunchFailed
+  case panelLaunchFailedDetail
   case panelLockPosition
   case panelStopKeepOnTop
   case panelKeepOnTop
@@ -602,6 +606,10 @@ public enum SchneeGlassMenuText: CaseIterable {
 
 /// Desktop panel window controls and rename confirmation.
 public enum SchneeGlassPanelText: CaseIterable {
+  case openTerminal
+  case openVSCode
+  case launchFailed
+  case launchFailedDetail
   case unlockPosition
   case lockPosition
   case stopKeepOnTop
@@ -639,6 +647,14 @@ public enum SchneeGlassPanelText: CaseIterable {
     switch self {
     case .unlockPosition:
       key = .panelUnlockPosition
+    case .openTerminal:
+      key = .panelOpenTerminal
+    case .openVSCode:
+      key = .panelOpenVSCode
+    case .launchFailed:
+      key = .panelLaunchFailed
+    case .launchFailedDetail:
+      key = .panelLaunchFailedDetail
     case .lockPosition:
       key = .panelLockPosition
     case .stopKeepOnTop:

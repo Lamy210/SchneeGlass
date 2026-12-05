@@ -328,3 +328,8 @@
 "folderSelectionReconnectDetail" = "このGlassの元のフォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "folderSelectionRecoveryDetail" = "このGlassの元のコピー先フォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "settingsShortcutRecorder" = "すべてのGlassを表示・非表示にするグローバルショートカット";
+
+"panelOpenTerminal" = "フォルダをターミナルで開く";
+"panelOpenVSCode" = "フォルダをVS Codeで開く";
+"panelLaunchFailed" = "フォルダを開けませんでした";
+"panelLaunchFailedDetail" = "対象アプリのインストールとフォルダの接続状態を確認してください。Finderでフォルダを表示することもできます。";
