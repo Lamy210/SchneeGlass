@@ -1,6 +1,6 @@
 import AppKit
-import SchneeGlassDomain
 import SchneeGlassApplication
+import SchneeGlassDomain
 import SchneeGlassMacOSAdapter
 import SchneeGlassPresentation
 import SwiftUI
@@ -270,9 +270,11 @@ private func requestGlassArrangement(
 ) {
   let preview: GlassLayoutPreview
   do {
-    preview = try isUndo
-      ? coordinator.prepareLayoutUndo()
-      : coordinator.prepareArrangement(columns: columns)
+    if isUndo {
+      preview = try coordinator.prepareLayoutUndo()
+    } else {
+      preview = try coordinator.prepareArrangement(columns: columns)
+    }
   } catch {
     presentResetFailure(
       message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
