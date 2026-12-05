@@ -258,6 +258,10 @@ jobs:
               "workspace-unavailable": (520, 420),
               "desktop-unavailable": (240, 160),
               "desktop-failed": (240, 160),
+              "desktop-empty": (240, 160),
+              "desktop-reconnect-disabled": (240, 160),
+              "desktop-copy-single": (240, 160),
+              "desktop-copy-multiple": (240, 160),
           }
           expected = {f"{name}-{appearance}.png": size
                       for name, size in sizes.items()
