@@ -728,11 +728,23 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
     let tint: Color
     switch material {
     case .auroraGradient:
-      tint = dark ? Color(red: 0.06, green: 0.20, blue: 0.20) : Color(red: 0.79, green: 0.92, blue: 0.88)
+      if dark {
+        tint = Color(red: 0.06, green: 0.20, blue: 0.20)
+      } else {
+        tint = Color(red: 0.79, green: 0.92, blue: 0.88)
+      }
     case .midnightGradient:
-      tint = dark ? Color(red: 0.10, green: 0.13, blue: 0.25) : Color(red: 0.82, green: 0.86, blue: 0.97)
+      if dark {
+        tint = Color(red: 0.10, green: 0.13, blue: 0.25)
+      } else {
+        tint = Color(red: 0.82, green: 0.86, blue: 0.97)
+      }
     case .roseGradient:
-      tint = dark ? Color(red: 0.23, green: 0.10, blue: 0.16) : Color(red: 0.97, green: 0.84, blue: 0.90)
+      if dark {
+        tint = Color(red: 0.23, green: 0.10, blue: 0.16)
+      } else {
+        tint = Color(red: 0.97, green: 0.84, blue: 0.90)
+      }
     default:
       tint = dark ? .black : .white
     }
