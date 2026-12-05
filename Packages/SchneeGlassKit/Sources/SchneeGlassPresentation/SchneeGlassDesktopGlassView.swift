@@ -1,3 +1,4 @@
+import AppKit
 import FileDomain
 import SchneeGlassApplication
 import SchneeGlassDesignSystem
@@ -643,6 +644,7 @@ struct DesktopGlassSurface: View {
 
 private struct DesktopFileContent: View {
   @Environment(\.locale) private var locale
+  @State private var selection = DesktopGlassSelection()
   let snapshot: FolderSnapshot
   let displayMode: GlassFileDisplayMode
   let density: DesktopGlassFileGridDensity
@@ -675,6 +677,26 @@ private struct DesktopFileContent: View {
 
   var body: some View {
     let items = displayedItems
+    Group {
+      filteredContent(items)
+    }
+    .onChange(of: items.map(\.id)) { _, ids in
+      selection.retain(ids)
+    }
+    .onChange(of: snapshot.folderIdentity) { _, _ in
+      selection.clear()
+    }
+    .onKeyPress(.escape) {
+      guard !selection.selected.isEmpty else {
+        return .ignored
+      }
+      selection.clear()
+      return .handled
+    }
+  }
+
+  @ViewBuilder
+  private func filteredContent(_ items: [GlassItem]) -> some View {
     if let status = DesktopGlassFileNameFilter.statusText(
       query: filterQuery,
       loadedCount: snapshot.items.count,
@@ -702,18 +724,28 @@ private struct DesktopFileContent: View {
     case .grid:
       LazyVGrid(columns: columns, alignment: .leading, spacing: density.rowSpacing) {
         ForEach(items) { item in
-          GlassInteractiveFileTile(item: item, onOpen: onOpen, onReveal: onReveal)
+          selectableTile(item, items: items)
         }
       }
     case .list:
       LazyVStack(alignment: .leading, spacing: SchneeGlassSpacing.compactContent) {
         ForEach(items) { item in
-          GlassInteractiveFileTile(
-            item: item, onOpen: onOpen, onReveal: onReveal, displayMode: .list
-          )
+          selectableTile(item, items: items)
         }
       }
     }
+  }
+  private func selectableTile(_ item: GlassItem, items: [GlassItem]) -> some View {
+    GlassInteractiveFileTile(
+      item: item, onOpen: onOpen, onReveal: onReveal, displayMode: displayMode,
+      isSelected: selection.selected.contains(item.id),
+      onSelect: {
+        let modifiers = NSEvent.modifierFlags
+        selection.select(
+          item.id, visible: items.map(\.id),
+          extending: modifiers.contains(.shift), toggling: modifiers.contains(.command))
+      }
+    )
   }
 }
 
