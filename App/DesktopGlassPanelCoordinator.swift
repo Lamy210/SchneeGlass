@@ -435,10 +435,11 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     guard canChangeVisibilityProfile else {
       return false
     }
-    let ids = Set(model.glasses.compactMap { entry in
-      entry.placement != nil && panels[entry.id]?.panel.isVisible == true
-        ? entry.id : nil
-    })
+    let ids = Set(
+      model.glasses.compactMap { entry in
+        entry.placement != nil && panels[entry.id]?.panel.isVisible == true
+          ? entry.id : nil
+      })
     return visibilityProfiles.save(ids, to: slot)
   }
 
