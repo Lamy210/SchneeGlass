@@ -12,6 +12,8 @@ struct GlassInteractiveFileTile: View {
   let onOpen: (GlassItem) -> Void
   let onReveal: (GlassItem) -> Void
   var displayMode: GlassFileDisplayMode = .grid
+  var isSelected = false
+  var onSelect: (() -> Void)? = nil
 
   var body: some View {
     let presentation = GlassItemPresentation.make(for: item, locale: locale)
@@ -19,9 +21,17 @@ struct GlassInteractiveFileTile: View {
       displayMode == .list
       ? GlassListItemMetadata.make(for: item, locale: locale) : nil
     tileLabel(presentation, metadata: metadata)
+      .background {
+        if isSelected {
+          RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.18))
+        }
+      }
       .contentShape(Rectangle())
       .onTapGesture(count: 2) {
         onOpen(item)
+      }
+      .onTapGesture {
+        onSelect?()
       }
       .contextMenu {
         Button(GlassLocalizedText.tileOpen.resolve(locale: locale)) {
@@ -50,6 +60,7 @@ struct GlassInteractiveFileTile: View {
       .accessibilityValue(metadata?.accessibilityText(locale: locale) ?? "")
       .accessibilityHint(GlassLocalizedText.tileOpenHint.resolve(locale: locale))
       .accessibilityAddTraits(.isButton)
+      .accessibilityAddTraits(isSelected ? .isSelected : [])
       .accessibilityAction {
         onOpen(item)
       }

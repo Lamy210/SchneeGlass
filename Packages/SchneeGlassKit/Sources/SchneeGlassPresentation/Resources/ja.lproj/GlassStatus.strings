@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "最前面に表示";
 "panelStopAllSpaces" = "すべての操作スペースでの表示を解除";
 "panelShowAllSpaces" = "すべての操作スペースに表示";
-"panelOpacity" = "不透明度 %@";
+"panelOpacity" = "背景の不透明度 %@";
+"panelBackgroundMaterial" = "背景マテリアル";
+"panelMaterialRegular" = "標準のすりガラス";
+"panelMaterialThin" = "透明感のあるすりガラス";
+"panelMaterialThick" = "濃いすりガラス";
+"panelMaterialSolid" = "単色背景";
 "panelCompactTiles" = "コンパクトなファイルタイル";
 "panelDisableCompactTiles" = "コンパクトなファイルタイルを無効化";
 "panelEnableCompactTiles" = "コンパクトなファイルタイルを有効化";
@@ -328,6 +333,14 @@
 "folderSelectionReconnectDetail" = "このGlassの元のフォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "folderSelectionRecoveryDetail" = "このGlassの元のコピー先フォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "settingsShortcutRecorder" = "すべてのGlassを表示・非表示にするグローバルショートカット";
+
+"panelMaterialAurora" = "オーロラグラデーション";
+"panelMaterialMidnight" = "ミッドナイトグラデーション";
+"panelMaterialRose" = "ローズグラデーション";
+"panelAppearanceStudio" = "外観スタジオ";
+"panelAppearancePreviewDetail" = "このGlassの背景をプレビューできます。保存で設定を反映し、キャンセルで保存済みの外観に戻します。";
+"panelAppearanceSave" = "外観を保存";
+"panelAppearanceConflict" = "Glassまたは設定が変更されたため、外観を保存できませんでした。";
 
 "panelOpenTerminal" = "フォルダをターミナルで開く";
 "panelOpenVSCode" = "フォルダをVS Codeで開く";
