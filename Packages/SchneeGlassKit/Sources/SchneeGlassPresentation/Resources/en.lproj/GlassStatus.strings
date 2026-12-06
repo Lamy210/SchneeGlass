@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "Keep on Top";
 "panelStopAllSpaces" = "Stop Showing on All Spaces";
 "panelShowAllSpaces" = "Show on All Spaces";
-"panelOpacity" = "Opacity %@";
+"panelOpacity" = "Background opacity %@";
+"panelBackgroundMaterial" = "Background material";
+"panelMaterialRegular" = "Standard frosted glass";
+"panelMaterialThin" = "Light frosted glass";
+"panelMaterialThick" = "Dense frosted glass";
+"panelMaterialSolid" = "Solid background";
 "panelCompactTiles" = "Compact File Tiles";
 "panelDisableCompactTiles" = "Disable Compact File Tiles";
 "panelEnableCompactTiles" = "Enable Compact File Tiles";
@@ -328,3 +333,37 @@
 "folderSelectionReconnectDetail" = "Choose the original folder for this Glass. SchneeGlass will verify its persistent identity before reconnecting.";
 "folderSelectionRecoveryDetail" = "Choose the original copy destination for this Glass. SchneeGlass will verify its persistent identity before reconnecting.";
 "settingsShortcutRecorder" = "Show or hide all Glasses global shortcut";
+
+"panelMaterialAurora" = "Aurora gradient";
+"panelMaterialMidnight" = "Midnight gradient";
+"panelMaterialRose" = "Rose gradient";
+"panelAppearanceStudio" = "Appearance Studio";
+"panelAppearancePreviewDetail" = "Preview the selected background on this Glass. Save keeps the settings; Cancel restores the committed appearance.";
+"panelAppearanceSave" = "Save appearance";
+"panelAppearanceConflict" = "Appearance could not be saved because the Glass or its settings changed.";
+
+"menuArrangeGlasses" = "Arrange visible Glasses";
+"menuArrangeGrid" = "Grid";
+"menuArrangeRow" = "Horizontal row";
+"menuArrangeColumn" = "Vertical column";
+"menuUndoLayout" = "Undo last arrangement";
+"menuLayoutConfirmation" = "Apply this arrangement to the indicated number of visible Glasses on the main display?";
+"menuLayoutApply" = "Apply layout";
+"menuLayoutUnavailable" = "Layout could not be confirmed. Check locked Glasses, available space, pending changes or display changes. If placement was saved, inspect the current layout before retrying.";
+
+"panelOpenTerminal" = "Open folder in Terminal";
+"panelOpenVSCode" = "Open folder in VS Code";
+"panelLaunchFailed" = "Could not open folder";
+"panelLaunchFailedDetail" = "Check that the destination app is installed and the folder is still connected. You can also reveal the folder in Finder.";
+
+"menuCopyLayoutJSON" = "Copy layout JSON for AI";
+"menuImportLayoutJSON" = "Preview layout JSON from clipboard";
+"menuImportLayoutDetail" = "Review each Glass ID and its before/after global logical-point rectangle. Apply only if you intend these changes. Overlap is possible.";
+
+"tileQuickLook" = "Quick Look";
+
+"panelChooseSessionWallpaper" = "Choose image wallpaper";
+"panelClearSessionWallpaper" = "Clear image wallpaper";
+"panelSessionWallpaperDetail" = "Review the image. Use until quit is temporary. Save appearance keeps it after restart. Cancel restores the previous background.";
+"panelUseSessionWallpaper" = "Use until quit";
+"panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";

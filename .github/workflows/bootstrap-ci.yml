@@ -286,7 +286,7 @@ jobs:
           name: SchneeGlass-ja-minimum-size-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/localized-render-review
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14
 
       - name: AddressSanitizer package tests
         if: github.event_name == 'pull_request'

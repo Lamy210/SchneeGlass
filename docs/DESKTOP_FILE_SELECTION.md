@@ -1,0 +1,5 @@
+# Desktop file selection (P1 first slice)
+
+Desktop Glass grid/list: single click selects, Cmd-click toggles, Shift-click ranges in the displayed order, Cmd+Shift extends, Escape clears if selection has focus. Selection remains view-local and is pruned when displayed identities change (filter, refresh, reorder); source identity changes clear it. Selection uses FileIdentity, not filename/index. Resource identifiers may be unavailable; this is presentation state, not filesystem authority.
+
+Existing double-click/Return/Space/context-menu open/reveal remain unchanged. No batch filesystem operation, Quick Look, drag-out or persistent selection is added. No access to file contents or permission changes. The unit tests cover identity, range/toggle, filter and same-path replacement with differing resource identity. Actual macOS click/modifier timing, grid/list transitions, keyboard focus, VoiceOver selected traits, light/dark and no-selection visual regression need verification.
