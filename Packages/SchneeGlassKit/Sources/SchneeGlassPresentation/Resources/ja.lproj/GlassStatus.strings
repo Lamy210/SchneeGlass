@@ -367,3 +367,9 @@
 "panelSessionWallpaperDetail" = "画像を確認してください。「終了まで使用」は一時反映、「外観を保存」は再起動後も復元します。キャンセルすると以前の背景に戻ります。";
 "panelUseSessionWallpaper" = "終了まで使用";
 "panelSessionWallpaperFailure" = "壁紙を利用できませんでした。画像形式・容量・Glassの状態・壁紙上限（使用4件／保存8件）を確認してください。";
+
+"projectHintsToggle" = "プロジェクト情報の表示切替";
+"projectHintsTitle" = "検出したプロジェクトの手掛かり";
+"projectHintsNone" = "読み込み済みの項目から手掛かりを検出できませんでした。";
+"projectHintsScope" = "読み込み済みのファイル名だけを参照しています。ファイル内容の読み取りやコマンド実行は行いません。";
+"projectHintsTruncated" = "フォルダの一部だけを表示しています。他の手掛かりが存在する可能性があります。";
