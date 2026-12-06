@@ -68,7 +68,8 @@ public struct OfflineLayoutMCP {
 
     switch method {
     case "tools/list":
-      return try success(id: id, result: ["tools": [Self.tool(explicit: false), Self.tool(explicit: true)]])
+      let tools = [Self.tool(explicit: false), Self.tool(explicit: true)]
+      return try success(id: id, result: ["tools": tools])
     case "tools/call":
       guard let params = request["params"] as? [String: Any],
         let name = params["name"] as? String, ["plan_grid", "plan_rects"].contains(name),
