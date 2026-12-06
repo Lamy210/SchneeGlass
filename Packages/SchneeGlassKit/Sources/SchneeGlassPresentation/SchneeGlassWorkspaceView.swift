@@ -306,8 +306,8 @@ struct WorkspaceSurface: View {
   private func workspaceCards(_ entries: [GlassWorkspaceEntry]) -> some View {
     // Never hide cancellation or recovery controls behind a different tab.
     let hasActiveInteraction = glasses.contains { $0.interactionState != .idle }
-    let busy =
-      isRestoring || isMutatingConfiguration || requiresConfigurationRecovery || hasActiveInteraction
+    let configurationBusy = isRestoring || isMutatingConfiguration || requiresConfigurationRecovery
+    let busy = configurationBusy || hasActiveInteraction
     let layout = WorkspaceViewLayout.resolve(
       mode: layoutMode, ids: entries.map(\.id), primary: primaryGlassID,
       secondary: secondaryGlassID, requiresList: busy)
