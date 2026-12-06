@@ -6,6 +6,7 @@ public final class DesktopGlassWindowPreferences {
   private let lockedPositionKey: String
   private let keepOnTopKey: String
   private let opacityKey: String
+  private let backgroundMaterialKey: String
   private let compactFileTilesKey: String
   private let fileSortKey: String
   private let foldersFirstKey: String
@@ -16,6 +17,7 @@ public final class DesktopGlassWindowPreferences {
     lockedPositionKey: String = "desktopGlass.lockedPositionIDs.v1",
     keepOnTopKey: String = "desktopGlass.keepOnTopIDs.v1",
     opacityKey: String = "desktopGlass.opacityByID.v1",
+    backgroundMaterialKey: String = "desktopGlass.backgroundMaterialByID.v1",
     compactFileTilesKey: String = "desktopGlass.compactFileTileIDs.v1",
     fileSortKey: String = "desktopGlass.fileSortByID.v1",
     foldersFirstKey: String = "desktopGlass.foldersFirstIDs.v1",
@@ -25,6 +27,7 @@ public final class DesktopGlassWindowPreferences {
     self.lockedPositionKey = lockedPositionKey
     self.keepOnTopKey = keepOnTopKey
     self.opacityKey = opacityKey
+    self.backgroundMaterialKey = backgroundMaterialKey
     self.compactFileTilesKey = compactFileTilesKey
     self.fileSortKey = fileSortKey
     self.foldersFirstKey = foldersFirstKey
@@ -103,6 +106,24 @@ public final class DesktopGlassWindowPreferences {
       return
     }
     persistOpacityValues(stored)
+  }
+
+  public func backgroundMaterial(for glassID: GlassID) -> GlassBackgroundMaterial {
+    storedBackgroundMaterials()[glassID.rawValue.uuidString] ?? .regular
+  }
+
+  public func setBackgroundMaterial(_ material: GlassBackgroundMaterial, for glassID: GlassID) {
+    var stored = storedBackgroundMaterials()
+    stored[glassID.rawValue.uuidString] = material == .regular ? nil : material
+    persistBackgroundMaterials(stored)
+  }
+
+  public func removeBackgroundMaterial(for glassID: GlassID) {
+    var stored = storedBackgroundMaterials()
+    guard stored.removeValue(forKey: glassID.rawValue.uuidString) != nil else {
+      return
+    }
+    persistBackgroundMaterials(stored)
   }
 
   public func usesCompactFileTiles(for glassID: GlassID) -> Bool {
@@ -214,6 +235,14 @@ public final class DesktopGlassWindowPreferences {
     }
     persistOpacityValues(retainedOpacityValues)
 
+    let retainedMaterials = storedBackgroundMaterials().filter { key, _ in
+      guard let id = UUID(uuidString: key) else {
+        return false
+      }
+      return retainedIDs.contains(id)
+    }
+    persistBackgroundMaterials(retainedMaterials)
+
     persist(
       storedGlassIDs(forKey: compactFileTilesKey).intersection(retainedIDs),
       forKey: compactFileTilesKey
@@ -266,6 +295,32 @@ public final class DesktopGlassWindowPreferences {
       values.mapValues(\.rawValue),
       forKey: fileSortKey
     )
+  }
+
+  private func storedBackgroundMaterials() -> [String: GlassBackgroundMaterial] {
+    guard let stored = defaults.dictionary(forKey: backgroundMaterialKey) else {
+      return [:]
+    }
+
+    var result: [String: GlassBackgroundMaterial] = [:]
+    for (key, value) in stored {
+      guard UUID(uuidString: key) != nil,
+        let rawValue = value as? String,
+        let material = GlassBackgroundMaterial(rawValue: rawValue)
+      else {
+        continue
+      }
+      result[key] = material
+    }
+    return result
+  }
+
+  private func persistBackgroundMaterials(_ values: [String: GlassBackgroundMaterial]) {
+    guard !values.isEmpty else {
+      defaults.removeObject(forKey: backgroundMaterialKey)
+      return
+    }
+    defaults.set(values.mapValues(\.rawValue), forKey: backgroundMaterialKey)
   }
 
   private func storedOpacityValues() -> [String: Double] {

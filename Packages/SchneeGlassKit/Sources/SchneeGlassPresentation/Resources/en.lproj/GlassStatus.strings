@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "Keep on Top";
 "panelStopAllSpaces" = "Stop Showing on All Spaces";
 "panelShowAllSpaces" = "Show on All Spaces";
-"panelOpacity" = "Opacity %@";
+"panelOpacity" = "Background opacity %@";
+"panelBackgroundMaterial" = "Background material";
+"panelMaterialRegular" = "Standard frosted glass";
+"panelMaterialThin" = "Light frosted glass";
+"panelMaterialThick" = "Dense frosted glass";
+"panelMaterialSolid" = "Solid background";
 "panelCompactTiles" = "Compact File Tiles";
 "panelDisableCompactTiles" = "Disable Compact File Tiles";
 "panelEnableCompactTiles" = "Enable Compact File Tiles";
@@ -328,6 +333,14 @@
 "folderSelectionReconnectDetail" = "Choose the original folder for this Glass. SchneeGlass will verify its persistent identity before reconnecting.";
 "folderSelectionRecoveryDetail" = "Choose the original copy destination for this Glass. SchneeGlass will verify its persistent identity before reconnecting.";
 "settingsShortcutRecorder" = "Show or hide all Glasses global shortcut";
+
+"panelMaterialAurora" = "Aurora gradient";
+"panelMaterialMidnight" = "Midnight gradient";
+"panelMaterialRose" = "Rose gradient";
+"panelAppearanceStudio" = "Appearance Studio";
+"panelAppearancePreviewDetail" = "Preview the selected background on this Glass. Save keeps the settings; Cancel restores the committed appearance.";
+"panelAppearanceSave" = "Save appearance";
+"panelAppearanceConflict" = "Appearance could not be saved because the Glass or its settings changed.";
 
 "menuArrangeGlasses" = "Arrange visible Glasses";
 "menuArrangeGrid" = "Grid";

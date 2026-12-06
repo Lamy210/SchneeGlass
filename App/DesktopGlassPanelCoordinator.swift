@@ -10,6 +10,7 @@ private struct DesktopGlassWindowControls: View {
   let keepsOnTop: Bool
   let showsOnAllSpaces: Bool
   let opacityPreset: DesktopGlassOpacityPreset
+  let backgroundMaterial: GlassBackgroundMaterial
   let usesCompactFileTiles: Bool
   let fileSortPreference: DesktopGlassFileSortPreference
   let putsFoldersFirst: Bool
@@ -23,6 +24,8 @@ private struct DesktopGlassWindowControls: View {
   let onToggleKeepOnTop: @MainActor () -> Void
   let onToggleSpacesBehavior: @MainActor () -> Void
   let onSetOpacity: @MainActor (DesktopGlassOpacityPreset) -> Void
+  let onSetMaterial: @MainActor (GlassBackgroundMaterial) -> Void
+  let onEditAppearance: @MainActor () -> Void
   let onToggleCompactFileTiles: @MainActor () -> Void
   let onSetFileSort: @MainActor (DesktopGlassFileSortPreference) -> Void
   let onToggleFoldersFirst: @MainActor () -> Void
@@ -33,6 +36,18 @@ private struct DesktopGlassWindowControls: View {
 
   private func text(_ key: SchneeGlassPanelText) -> String {
     key.resolve(locale: locale)
+  }
+
+  private func materialText(_ material: GlassBackgroundMaterial) -> SchneeGlassPanelText {
+    switch material {
+    case .regular: .materialRegular
+    case .thin: .materialThin
+    case .thick: .materialThick
+    case .solid: .materialSolid
+    case .auroraGradient: .materialAurora
+    case .midnightGradient: .materialMidnight
+    case .roseGradient: .materialRose
+    }
   }
 
   var body: some View {
@@ -111,6 +126,25 @@ private struct DesktopGlassWindowControls: View {
             SchneeGlassPanelText.opacity(percentage: opacityPreset.percentageLabel, locale: locale),
             systemImage: "circle.lefthalf.filled"
           )
+        }
+
+        Menu {
+          ForEach(GlassBackgroundMaterial.allCases, id: \.self) { material in
+            Button {
+              onSetMaterial(material)
+            } label: {
+              Label(
+                text(materialText(material)),
+                systemImage: backgroundMaterial == material ? "checkmark" : "circle"
+              )
+            }
+          }
+        } label: {
+          Label(text(.backgroundMaterial), systemImage: "square.on.square")
+        }
+
+        Button(action: onEditAppearance) {
+          Label(text(.appearanceStudio), systemImage: "paintpalette")
         }
 
         Button(action: onToggleCompactFileTiles) {
@@ -470,6 +504,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
     isApplyingLayout = false
     guard result == .updated else {
+      lastAppliedLayout = nil
+      sync()
       return false
     }
 
@@ -733,7 +769,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       height: GlassPlacement.minimumHeight
     )
     panel.level = windowPreferences.keepsOnTop(entry.id) ? .floating : .normal
-    panel.alphaValue = CGFloat(windowPreferences.opacityPreset(for: entry.id).rawValue)
+    panel.alphaValue = 1
 
     panel.standardWindowButton(.closeButton)?.isHidden = true
     panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
@@ -757,6 +793,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       keepsOnTop: windowPreferences.keepsOnTop(glassID),
       showsOnAllSpaces: entry.showOnAllSpaces,
       opacityPreset: windowPreferences.opacityPreset(for: glassID),
+      backgroundMaterial: windowPreferences.backgroundMaterial(for: glassID),
       usesCompactFileTiles: windowPreferences.usesCompactFileTiles(for: glassID),
       fileSortPreference: windowPreferences.fileSortPreference(for: glassID),
       putsFoldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
@@ -789,6 +826,12 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       },
       onSetOpacity: { [weak self] preset in
         self?.setOpacityPreset(preset, for: glassID)
+      },
+      onSetMaterial: { [weak self] material in
+        self?.setBackgroundMaterial(material, for: glassID)
+      },
+      onEditAppearance: { [weak self] in
+        self?.promptForAppearance(glassID: glassID)
       },
       onToggleCompactFileTiles: { [weak self] in
         self?.toggleCompactFileTiles(for: glassID)
@@ -830,7 +873,11 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     panel.windowControlsAccessoryController = controller
   }
 
-  private func desktopGlassView(for glassID: GlassID) -> SchneeGlassDesktopGlassView {
+  private func desktopGlassView(
+    for glassID: GlassID,
+    previewMaterial: GlassBackgroundMaterial? = nil,
+    previewOpacity: DesktopGlassOpacityPreset? = nil
+  ) -> SchneeGlassDesktopGlassView {
     SchneeGlassDesktopGlassView(
       model: model,
       glassID: glassID,
@@ -840,6 +887,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         for: windowPreferences.fileSortPreference(for: glassID)
       ),
       foldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
+      backgroundMaterial: previewMaterial ?? windowPreferences.backgroundMaterial(for: glassID),
+      backgroundOpacity: (previewOpacity ?? windowPreferences.opacityPreset(for: glassID)).rawValue,
       persistedDisplayMode: windowPreferences.usesListDisplay(for: glassID) ? .list : .grid,
       onDisplayModeChange: { [weak self] mode in
         self?.setFileDisplayMode(mode, for: glassID)
@@ -863,8 +912,13 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     refreshDesktopGlassContent(for: panel)
   }
 
-  private func refreshDesktopGlassContent(for panel: DesktopGlassPanel) {
-    let rootView = desktopGlassView(for: panel.glassID)
+  private func refreshDesktopGlassContent(
+    for panel: DesktopGlassPanel,
+    previewMaterial: GlassBackgroundMaterial? = nil,
+    previewOpacity: DesktopGlassOpacityPreset? = nil
+  ) {
+    let rootView = desktopGlassView(
+      for: panel.glassID, previewMaterial: previewMaterial, previewOpacity: previewOpacity)
     if let hostingView = panel.contentView as? NSHostingView<SchneeGlassDesktopGlassView> {
       hostingView.rootView = rootView
     } else {
@@ -956,11 +1010,89 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
 
     windowPreferences.setOpacityPreset(preset, for: glassID)
-    panel.alphaValue = CGFloat(preset.rawValue)
+    refreshDesktopGlassContent(for: panel)
     guard let entry = model.glasses.first(where: { $0.id == glassID }) else {
       return
     }
     configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func setBackgroundMaterial(
+    _ material: GlassBackgroundMaterial,
+    for glassID: GlassID
+  ) {
+    guard let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID })
+    else {
+      return
+    }
+
+    windowPreferences.setBackgroundMaterial(material, for: glassID)
+    refreshDesktopGlassContent(for: panel)
+    configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func promptForAppearance(glassID: GlassID) {
+    guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+      let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState
+    else {
+      return
+    }
+
+    let material = windowPreferences.backgroundMaterial(for: glassID)
+    let opacity = windowPreferences.opacityPreset(for: glassID)
+    let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    let editor = DesktopGlassAppearanceEditor(
+      material: material, opacity: opacity, locale: locale
+    ) {
+      [weak self, weak panel] selectedMaterial, selectedOpacity in
+      guard let self, let panel, self.panels[glassID]?.panel === panel else {
+        return
+      }
+      self.refreshDesktopGlassContent(
+        for: panel, previewMaterial: selectedMaterial, previewOpacity: selectedOpacity)
+    }
+
+    let alert = NSAlert()
+    alert.messageText = SchneeGlassPanelText.appearanceStudio.resolve(locale: locale)
+    alert.informativeText = SchneeGlassPanelText.appearancePreviewDetail.resolve(locale: locale)
+    alert.accessoryView = editor.content
+    alert.addButton(withTitle: SchneeGlassPanelText.appearanceSave.resolve(locale: locale))
+    alert.addButton(withTitle: SchneeGlassPanelText.cancel.resolve(locale: locale))
+    let result = alert.runModal()
+
+    guard panels[glassID]?.panel === panel else {
+      return
+    }
+    // Always restore the committed appearance on Cancel or a changed target.
+    defer {
+      refreshDesktopGlassContent(for: panel)
+      if let current = model.glasses.first(where: { $0.id == glassID }) {
+        configureWindowControlsAccessory(for: panel, entry: current)
+      }
+    }
+    guard result == .alertFirstButtonReturn else {
+      return
+    }
+    guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+      let current = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = current.interactionState,
+      windowPreferences.backgroundMaterial(for: glassID) == material,
+      windowPreferences.opacityPreset(for: glassID) == opacity
+    else {
+      let failure = NSAlert()
+      failure.alertStyle = .warning
+      failure.messageText = SchneeGlassPanelText.appearanceConflict.resolve(locale: locale)
+      failure.addButton(withTitle: "OK")
+      failure.runModal()
+      return
+    }
+
+    let selection = editor.selection
+    windowPreferences.setBackgroundMaterial(selection.material, for: glassID)
+    windowPreferences.setOpacityPreset(selection.opacity, for: glassID)
   }
 
   private func toggleCompactFileTiles(for glassID: GlassID) {
@@ -1029,6 +1161,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     windowPreferences.removePositionLock(for: glassID)
     windowPreferences.removeKeepOnTop(for: glassID)
     windowPreferences.removeOpacityPreset(for: glassID)
+    windowPreferences.removeBackgroundMaterial(for: glassID)
     windowPreferences.removeCompactFileTiles(for: glassID)
     windowPreferences.removeFileSortPreference(for: glassID)
     windowPreferences.removeFoldersFirst(for: glassID)
@@ -1146,5 +1279,64 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private static func framesApproximatelyEqual(_ lhs: NSRect, _ rhs: NSRect) -> Bool {
     abs(lhs.origin.x - rhs.origin.x) < 0.5 && abs(lhs.origin.y - rhs.origin.y) < 0.5
       && abs(lhs.width - rhs.width) < 0.5 && abs(lhs.height - rhs.height) < 0.5
+  }
+}
+
+@MainActor
+private final class DesktopGlassAppearanceEditor: NSObject {
+  private let materialPicker = NSPopUpButton()
+  private let opacityPicker = NSPopUpButton()
+  private let preview: @MainActor (GlassBackgroundMaterial, DesktopGlassOpacityPreset) -> Void
+  let content = NSStackView()
+
+  var selection: (material: GlassBackgroundMaterial, opacity: DesktopGlassOpacityPreset) {
+    let materials = GlassBackgroundMaterial.allCases
+    let opacities = DesktopGlassOpacityPreset.allCases
+    let materialIndex = materialPicker.indexOfSelectedItem
+    let opacityIndex = opacityPicker.indexOfSelectedItem
+    let material = materials.indices.contains(materialIndex) ? materials[materialIndex] : .regular
+    let opacity = opacities.indices.contains(opacityIndex) ? opacities[opacityIndex] : .full
+    return (material, opacity)
+  }
+
+  init(
+    material: GlassBackgroundMaterial,
+    opacity: DesktopGlassOpacityPreset,
+    locale: Locale,
+    preview: @escaping @MainActor (GlassBackgroundMaterial, DesktopGlassOpacityPreset) -> Void
+  ) {
+    self.preview = preview
+    super.init()
+    let labels: [SchneeGlassPanelText] = [
+      .materialRegular, .materialThin, .materialThick, .materialSolid,
+      .materialAurora, .materialMidnight, .materialRose,
+    ]
+    materialPicker.addItems(withTitles: labels.map { $0.resolve(locale: locale) })
+    opacityPicker.addItems(withTitles: DesktopGlassOpacityPreset.allCases.map(\.percentageLabel))
+    materialPicker.selectItem(at: GlassBackgroundMaterial.allCases.firstIndex(of: material) ?? 0)
+    opacityPicker.selectItem(at: DesktopGlassOpacityPreset.allCases.firstIndex(of: opacity) ?? 0)
+    materialPicker.setAccessibilityLabel(
+      SchneeGlassPanelText.backgroundMaterial.resolve(locale: locale))
+    opacityPicker.setAccessibilityLabel(
+      SchneeGlassPanelText.opacity(percentage: "", locale: locale))
+    for picker in [materialPicker, opacityPicker] {
+      picker.target = self
+      picker.action = #selector(selectionChanged(_:))
+    }
+    content.orientation = .vertical
+    content.alignment = .leading
+    content.spacing = 8
+    content.addArrangedSubview(
+      NSTextField(labelWithString: SchneeGlassPanelText.backgroundMaterial.resolve(locale: locale)))
+    content.addArrangedSubview(materialPicker)
+    content.addArrangedSubview(
+      NSTextField(labelWithString: SchneeGlassPanelText.opacity(percentage: "", locale: locale)))
+    content.addArrangedSubview(opacityPicker)
+    content.frame = NSRect(x: 0, y: 0, width: 320, height: 112)
+  }
+
+  @objc private func selectionChanged(_ sender: NSPopUpButton) {
+    let value = selection
+    preview(value.material, value.opacity)
   }
 }

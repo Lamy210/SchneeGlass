@@ -24,8 +24,8 @@ func localizedPanelOpacityPreservesPercentageAndRenameSafety() {
   for percentage in ["100%", "90%", "80%", "70%"] {
     let english = SchneeGlassPanelText.opacity(percentage: percentage, locale: en)
     let japanese = SchneeGlassPanelText.opacity(percentage: percentage, locale: ja)
-    #expect(english == "Opacity " + percentage)
-    #expect(japanese == "不透明度 " + percentage)
+    #expect(english == "Background opacity " + percentage)
+    #expect(japanese == "背景の不透明度 " + percentage)
   }
   let detail = SchneeGlassPanelText.renameDetail.resolve(locale: ja)
   #expect(detail.contains("表示名だけ"))
