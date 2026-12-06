@@ -31,8 +31,17 @@ public actor WallpaperImageNormalizer {
   public init() {}
 
   public func normalize(_ input: Data) throws -> NormalizedWallpaperImage {
+    try normalize(input, restoring: false)
+  }
+
+  public func restorePNG(_ input: Data) throws -> NormalizedWallpaperImage {
+    try normalize(input, restoring: true)
+  }
+
+  private func normalize(_ input: Data, restoring: Bool) throws -> NormalizedWallpaperImage {
     try Task.checkCancellation()
-    guard !input.isEmpty, input.count <= Self.maximumInputBytes else {
+    let byteLimit = restoring ? Self.maximumOutputBytes : Self.maximumInputBytes
+    guard !input.isEmpty, input.count <= byteLimit else {
       throw WallpaperImageError.invalidInputSize
     }
     let options = [kCGImageSourceShouldCache: false] as CFDictionary
@@ -41,17 +50,19 @@ public actor WallpaperImageNormalizer {
     else {
       throw WallpaperImageError.decodeFailed
     }
-    guard [UTType.png.identifier, UTType.jpeg.identifier].contains(type as String),
+    let formats = restoring ? [UTType.png.identifier] : [UTType.png.identifier, UTType.jpeg.identifier]
+    guard formats.contains(type as String),
       CGImageSourceGetCount(source) == 1
     else {
       throw WallpaperImageError.unsupportedFormat
     }
+    let dimensionLimit = restoring ? Self.maximumOutputDimension : Self.maximumSourceDimension
     guard
       let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [String: Any],
       let width = properties[kCGImagePropertyPixelWidth as String] as? Int,
       let height = properties[kCGImagePropertyPixelHeight as String] as? Int,
       width > 0, height > 0,
-      width <= Self.maximumSourceDimension, height <= Self.maximumSourceDimension,
+      width <= dimensionLimit, height <= dimensionLimit,
       width <= Self.maximumSourcePixels / height
     else {
       throw WallpaperImageError.invalidDimensions

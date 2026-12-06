@@ -356,8 +356,8 @@
 "panelLaunchFailed" = "フォルダを開けませんでした";
 "panelLaunchFailedDetail" = "対象アプリのインストールとフォルダの接続状態を確認してください。Finderでフォルダを表示することもできます。";
 
-"panelChooseSessionWallpaper" = "画像壁紙を選択（今回の起動中のみ）";
-"panelClearSessionWallpaper" = "一時壁紙を解除";
-"panelSessionWallpaperDetail" = "Glass上の画像を確認してください。使用すると終了まで反映され、キャンセルすると以前の背景に戻ります。画像は保存されません。";
+"panelChooseSessionWallpaper" = "画像壁紙を選択";
+"panelClearSessionWallpaper" = "画像壁紙を解除";
+"panelSessionWallpaperDetail" = "画像を確認してください。「終了まで使用」は一時反映、「外観を保存」は再起動後も復元します。キャンセルすると以前の背景に戻ります。";
 "panelUseSessionWallpaper" = "終了まで使用";
-"panelSessionWallpaperFailure" = "壁紙を利用できませんでした。PNG/JPEG、容量、現在のGlass、4件の上限を確認してください。";
+"panelSessionWallpaperFailure" = "壁紙を利用できませんでした。画像形式・容量・Glassの状態・壁紙上限（使用4件／保存8件）を確認してください。";

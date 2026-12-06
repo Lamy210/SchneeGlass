@@ -356,8 +356,8 @@
 "panelLaunchFailed" = "Could not open folder";
 "panelLaunchFailedDetail" = "Check that the destination app is installed and the folder is still connected. You can also reveal the folder in Finder.";
 
-"panelChooseSessionWallpaper" = "Choose image wallpaper (this session)";
-"panelClearSessionWallpaper" = "Clear session wallpaper";
-"panelSessionWallpaperDetail" = "Review this image on the Glass. Use keeps it until the app quits; Cancel restores the previous background. No image is saved.";
+"panelChooseSessionWallpaper" = "Choose image wallpaper";
+"panelClearSessionWallpaper" = "Clear image wallpaper";
+"panelSessionWallpaperDetail" = "Review the image. Use until quit is temporary. Save appearance keeps it after restart. Cancel restores the previous background.";
 "panelUseSessionWallpaper" = "Use until quit";
-"panelSessionWallpaperFailure" = "Wallpaper unavailable. Check the PNG/JPEG, size, current Glass or four-wallpaper limit.";
+"panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";
