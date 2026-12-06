@@ -32,6 +32,7 @@ private struct DesktopGlassWindowControls: View {
   let onToggleFoldersFirst: @MainActor () -> Void
   let onReconnect: @MainActor () -> Void
   let onRevealConnectedFolder: @MainActor () -> Void
+  let onLaunchFolder: @MainActor (FolderLaunchDestination) -> Void
   let onRename: @MainActor () -> Void
   let onSnap: @MainActor (DesktopGlassSnapPreset) -> Void
 
@@ -69,6 +70,16 @@ private struct DesktopGlassWindowControls: View {
         if canRevealConnectedFolder {
           Button(action: onRevealConnectedFolder) {
             Label(text(.revealFolder), systemImage: "folder")
+          }
+          Button {
+            onLaunchFolder(.terminal)
+          } label: {
+            Label(text(.openTerminal), systemImage: "terminal")
+          }
+          Button {
+            onLaunchFolder(.visualStudioCode)
+          } label: {
+            Label(text(.openVSCode), systemImage: "chevron.left.forwardslash.chevron.right")
           }
         }
 
@@ -871,6 +882,25 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       },
       onRevealConnectedFolder: { [weak self] in
         self?.model.revealConnectedFolder(glassID: glassID)
+      },
+      onLaunchFolder: { [weak self] destination in
+        guard let self else {
+          return
+        }
+        Task { @MainActor in
+          let result = await self.model.launchConnectedFolder(
+            glassID: glassID, destination: destination)
+          guard result != .handedOff else {
+            return
+          }
+          let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+          let alert = NSAlert()
+          alert.alertStyle = .warning
+          alert.messageText = SchneeGlassPanelText.launchFailed.resolve(locale: locale)
+          alert.informativeText = SchneeGlassPanelText.launchFailedDetail.resolve(locale: locale)
+          alert.addButton(withTitle: "OK")
+          alert.runModal()
+        }
       },
       onRename: { [weak self] in
         self?.promptForRename(glassID: glassID)

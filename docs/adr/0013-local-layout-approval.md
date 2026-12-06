@@ -1,0 +1,9 @@
+# ADR 0013: Local AI layout approval boundary
+
+Status: Proposed; no live endpoint or permission expansion authorized.
+
+First implement an in-memory one-shot approval registry in Application. Only the trusted native approval UI may issue approval for a currently authenticated transport session and explicitly granted target set. Bind exact typed before/after, revision and topology to that session. 30-second monotonic expiry, maximum 32 outstanding, revoke per disconnect or globally. A UUID is only a lookup key, never proof of client identity. On consume, compare exact scope and plan and delete the grant once. Revalidate current state and execute via existing mutation gate; a successful consume alone never means a layout was applied.
+
+Transport decision remains open: evaluate app-hosted Unix domain socket with strict peer identity verification, private user-mediated pairing and an unguessable secret, or OS-supported XPC/App Intents. Same user, PID, arbitrary claimed UUID and MCP annotations are not proof of a trusted client. Require a signed sandbox PoC with authenticated peer, private endpoint, no network entitlement, no arbitrary filesystem paths, no unauthenticated listener, bounded framing, disconnect/revocation/replay tests, UI consent, and explicit recovery. If not feasible under current Sandbox, retain the already proposed clipboard roundtrip and offline MCP instead. Do not add an unsandboxed privileged helper.
+
+Tests cover scope, client binding, altered plans, one-shot use, revocation and capacity. The clock and client context are trusted host inputs, never external request fields. Additional clock-boundary, concurrency, transport identity and signed sandbox tests are required before connecting any production client. No user file, terminal or arbitrary process authority.

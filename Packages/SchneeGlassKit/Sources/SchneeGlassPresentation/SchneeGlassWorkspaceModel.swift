@@ -922,6 +922,20 @@ public final class SchneeGlassWorkspaceModel {
     folderActionUseCase.revealConnectedFolder(url: url)
   }
 
+  public func launchConnectedFolder(
+    glassID: GlassID, destination: FolderLaunchDestination
+  ) async -> FolderLaunchResult {
+    guard canMutateConfiguration,
+      let entry = glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState,
+      !isDropBusy(glassID: glassID),
+      let url = connectedFolderURLs[glassID]
+    else {
+      return .unavailable
+    }
+    return await folderActionUseCase.launchConnectedFolder(url: url, destination: destination)
+  }
+
   public func dismissMessage() {
     notification = nil
   }

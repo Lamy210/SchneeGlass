@@ -132,7 +132,8 @@ final class SchneeGlassCompositionRoot {
       actor: fileActor
     )
     let folderActionUseCase = WorkspaceFolderActionUseCase(
-      actor: fileActor
+      actor: fileActor,
+      launcher: NSWorkspaceFolderLaunchAdapter()
     )
 
     let runtimeSessionFactory = GlassRuntimeSessionFactory(
