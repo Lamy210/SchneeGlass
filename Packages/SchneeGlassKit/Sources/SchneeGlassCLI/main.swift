@@ -26,8 +26,15 @@ private func errorMessage(_ message: String) {
 
 let args = Array(CommandLine.arguments.dropFirst())
 if args == ["--help"] || args.isEmpty {
-  print("Usage: schneeglassctl plan-grid < request.json")
+  print("Usage: schneeglassctl plan-grid < request.json | mcp-stdio")
   print("Offline layout planning only; no app access or window changes.")
+} else if args == ["mcp-stdio"] {
+  do {
+    try runOfflineMCP()
+  } catch {
+    errorMessage("mcp_transport_failed")
+    exit(2)
+  }
 } else if args == ["plan-grid"] {
   do {
     let request = try JSONDecoder().decode(OfflineGlassLayoutRequest.self, from: readInput())
