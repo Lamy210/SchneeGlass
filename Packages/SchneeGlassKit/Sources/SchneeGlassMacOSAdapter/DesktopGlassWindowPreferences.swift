@@ -254,9 +254,10 @@ public final class DesktopGlassWindowPreferences {
   }
 
   private func persistWallpaperReferences(_ references: [GlassID: UUID]) {
-    let values = Dictionary(uniqueKeysWithValues: references.map {
-      ($0.key.rawValue.uuidString, $0.value.uuidString)
-    })
+    let values = Dictionary(
+      uniqueKeysWithValues: references.map {
+        ($0.key.rawValue.uuidString, $0.value.uuidString)
+      })
     defaults.set(values, forKey: wallpaperAssetKey)
   }
 
