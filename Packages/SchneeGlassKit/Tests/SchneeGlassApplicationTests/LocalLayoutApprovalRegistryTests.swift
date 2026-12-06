@@ -4,7 +4,7 @@ import Testing
 
 @testable import SchneeGlassApplication
 
-private func approvalFixture() throws -> (GlassLayoutClientContext, GlassLayoutPreview) {
+private func approvalFixture() throws -> (LocalLayoutClientContext, GlassLayoutPreview) {
   let id = GlassID()
   let placement = try GlassPlacement(x: 20, y: 20)
   let snapshot = GlassLayoutSnapshot(
