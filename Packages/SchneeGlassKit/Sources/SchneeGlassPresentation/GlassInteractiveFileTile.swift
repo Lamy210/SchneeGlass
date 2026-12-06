@@ -113,7 +113,9 @@ struct GlassInteractiveFileTile: View {
           Image(decorative: thumbnail, scale: 2)
             .resizable()
             .scaledToFit()
-            .frame(width: SchneeGlassMetrics.fileIconHeight, height: SchneeGlassMetrics.fileIconHeight)
+            .frame(
+              width: SchneeGlassMetrics.fileIconHeight, height: SchneeGlassMetrics.fileIconHeight
+            )
             .accessibilityHidden(true)
         } else {
           Image(systemName: presentation.systemImage)
