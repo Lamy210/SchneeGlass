@@ -239,6 +239,21 @@ private struct SchneeGlassMenuBarContent: View {
       Button(SchneeGlassMenuText.arrangeColumn.resolve(locale: locale)) {
         requestGlassArrangement(coordinator: panelCoordinator, locale: locale, columns: 1)
       }
+      Button(SchneeGlassMenuText.copyLayoutJSON.resolve(locale: locale)) {
+        do {
+          let json = try panelCoordinator.copyableLayoutJSON()
+          NSPasteboard.general.clearContents()
+          if !NSPasteboard.general.setString(json, forType: .string) {
+            throw ImportedGlassLayoutError.invalidInput
+          }
+        } catch {
+          presentResetFailure(
+            message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
+        }
+      }
+      Button(SchneeGlassMenuText.importLayoutJSON.resolve(locale: locale)) {
+        requestImportedLayout(coordinator: panelCoordinator, locale: locale)
+      }
       Button(SchneeGlassMenuText.undoLayout.resolve(locale: locale)) {
         requestGlassArrangement(coordinator: panelCoordinator, locale: locale, isUndo: true)
       }
@@ -258,6 +273,53 @@ private struct SchneeGlassMenuBarContent: View {
 
     Button(SchneeGlassMenuText.quit.resolve(locale: locale)) {
       NSApplication.shared.terminate(nil)
+    }
+  }
+}
+
+@MainActor
+private func requestImportedLayout(coordinator: DesktopGlassPanelCoordinator, locale: Locale) {
+  let preview: GlassLayoutPreview
+  do {
+    guard let json = NSPasteboard.general.string(forType: .string),
+      json.utf8.count <= ImportedGlassLayoutPlanning.maximumBytes
+    else {
+      throw ImportedGlassLayoutError.invalidInput
+    }
+    preview = try coordinator.prepareImportedLayout(data: Data(json.utf8))
+  } catch {
+    presentResetFailure(
+      message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
+    return
+  }
+  let confirmation = NSAlert()
+  confirmation.messageText = SchneeGlassMenuText.importLayoutJSON.resolve(locale: locale)
+  confirmation.informativeText = SchneeGlassMenuText.importLayoutDetail.resolve(locale: locale)
+  let lines = zip(preview.before, preview.after).map { before, after in
+    let a = before.placement
+    let b = after.placement
+    return before.id.rawValue.uuidString
+      + "\n(\(a.x), \(a.y), \(a.width), \(a.height))"
+      + " → (\(b.x), \(b.y), \(b.width), \(b.height))"
+  }
+  let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 180))
+  scroll.hasVerticalScroller = true
+  let detail = NSTextView(frame: scroll.bounds)
+  detail.isEditable = false
+  detail.isVerticallyResizable = true
+  detail.autoresizingMask = [.width]
+  detail.string = lines.joined(separator: "\n\n")
+  scroll.documentView = detail
+  confirmation.accessoryView = scroll
+  confirmation.addButton(withTitle: SchneeGlassMenuText.layoutApply.resolve(locale: locale))
+  confirmation.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+  guard confirmation.runModal() == .alertFirstButtonReturn else {
+    return
+  }
+  Task { @MainActor in
+    if !(await coordinator.applyLayout(preview, isUndo: false)) {
+      presentResetFailure(
+        message: SchneeGlassMenuText.layoutUnavailable.resolve(locale: locale), locale: locale)
     }
   }
 }
