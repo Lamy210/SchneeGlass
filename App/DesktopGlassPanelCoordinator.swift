@@ -288,6 +288,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private var isPanelCreationSuppressed = false
   private var isTerminationFlushStarted = false
   private var isStopped = false
+  private var isApplyingLayout = false
+  private var layoutRevision: UInt64 = 0
+  private var topologyRevision: UInt64 = 0
+  private var lastAppliedLayout: GlassLayoutPreview?
 
   init(
     model: SchneeGlassWorkspaceModel,
@@ -323,7 +327,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   }
 
   func sync() {
-    guard !isStopped else {
+    guard !isStopped, !isApplyingLayout else {
       return
     }
 
@@ -422,6 +426,120 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
   }
 
+  /// Only visible, already-persisted Glasses wholly contained in the main display
+  /// participate. Never move an unrelated display or a hidden panel.
+  private func captureLayout() -> GlassLayoutSnapshot? {
+    guard !isStopped, !isApplyingLayout, model.canMutateConfiguration,
+      let screen = NSScreen.main ?? NSScreen.screens.first
+    else {
+      return nil
+    }
+    let frame = screen.visibleFrame
+    var states: [GlassID: GlassLayoutState] = [:]
+    for entry in model.glasses {
+      guard let panel = panels[entry.id]?.panel, panel.isVisible,
+        panel.screen == screen
+      else {
+        continue
+      }
+      guard !panel.inLiveResize, frame.contains(panel.frame),
+        let placement = entry.placement,
+        Self.framesApproximatelyEqual(panel.frame, Self.frame(for: placement)),
+        case .idle = entry.interactionState
+      else {
+        return nil
+      }
+      states[entry.id] = GlassLayoutState(
+        id: entry.id, placement: placement,
+        isPositionLocked: windowPreferences.isPositionLocked(for: entry.id))
+    }
+    return GlassLayoutSnapshot(
+      revision: layoutRevision,
+      topologyRevision: topologyRevision,
+      display: GlassLayoutDisplay(
+        x: frame.minX, y: frame.minY, width: frame.width, height: frame.height,
+        displayHint: screen.localizedName),
+      glasses: states
+    )
+  }
+
+  func prepareArrangement(columns: Int?) throws -> GlassLayoutPreview {
+    guard let snapshot = captureLayout(), !snapshot.glasses.isEmpty else {
+      throw GlassLayoutPlanningError.invalidTargetCount
+    }
+    let ids = model.glasses.map(\.id).filter { snapshot.glasses[$0] != nil }
+    let count = ids.count
+    // nil = horizontal row, 0 = automatic grid, 1 = vertical column.
+    let requested = columns ?? count
+    let actual = requested == 0 ? Int(ceil(sqrt(Double(count)))) : requested
+    return try GlassLayoutPreview.grid(targetIDs: ids, snapshot: snapshot, columns: actual)
+  }
+
+  func prepareLayoutUndo() throws -> GlassLayoutPreview {
+    guard let previous = lastAppliedLayout, let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    return try previous.inverse(snapshot: snapshot)
+  }
+
+  func applyLayout(_ preview: GlassLayoutPreview, isUndo: Bool) async -> Bool {
+    guard let snapshot = captureLayout() else {
+      return false
+    }
+    do {
+      try preview.revalidate(against: snapshot)
+    } catch {
+      return false
+    }
+
+    // Freeze only target panels while the existing configuration mutation gate
+    // owns the commit. Preserve their original interaction flags.
+    var frozen: [(DesktopGlassPanel, Bool, Bool)] = []
+    for state in preview.before {
+      guard let panel = panels[state.id]?.panel else {
+        return false
+      }
+      frozen.append((panel, panel.isMovable, panel.ignoresMouseEvents))
+    }
+    isApplyingLayout = true
+    for (panel, _, _) in frozen {
+      panels[panel.glassID]?.persistenceTask?.cancel()
+      panels[panel.glassID]?.persistenceTask = nil
+      panel.isMovable = false
+      panel.ignoresMouseEvents = true
+    }
+
+    let result = await model.commitGlassLayout(preview: preview, snapshot: snapshot)
+    for (panel, movable, ignored) in frozen {
+      panel.isMovable = movable
+      panel.ignoresMouseEvents = ignored
+    }
+    isApplyingLayout = false
+    guard result == .updated else {
+      lastAppliedLayout = nil
+      sync()
+      return false
+    }
+
+    layoutRevision &+= 1
+    sync()
+    // A display may disappear while saving. Persistence and AppKit are not one
+    // transaction. Report failure rather than claiming an exact on-screen result.
+    guard topologyRevision == snapshot.topologyRevision,
+      preview.after.allSatisfy({ target in
+        guard let panel = panels[target.id]?.panel else {
+          return false
+        }
+        return Self.framesApproximatelyEqual(panel.frame, Self.frame(for: target.placement))
+      })
+    else {
+      lastAppliedLayout = nil
+      return false
+    }
+    lastAppliedLayout = isUndo ? nil : preview
+    return true
+  }
+
   func resetPositionsOnMainDisplay() async -> DesktopGlassPositionResetResult {
     guard !isStopped else {
       return .failed
@@ -454,6 +572,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
     switch await model.resetGlassPositions(placements: planned) {
     case .updated:
+      lastAppliedLayout = nil
+      layoutRevision &+= 1
       sync()
       showAll()
       return .updated
@@ -553,6 +673,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
 
+    layoutRevision &+= 1
     let constrainedFrame = DesktopGlassDragConstraint.constrainedFrame(
       requestedFrame: panel.frame,
       visibleFrames: NSScreen.screens.map(\.visibleFrame),
@@ -574,6 +695,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     else {
       return
     }
+    layoutRevision &+= 1
     schedulePlacementPersistence(for: panel, delayNanoseconds: 150_000_000)
   }
 
@@ -587,6 +709,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
   @objc
   private func screenParametersDidChange(_ notification: Notification) {
+    topologyRevision &+= 1
     sync()
   }
 
@@ -693,7 +816,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         && model.canRevealConnectedFolder(glassID: glassID),
       canRename: model.canRenameGlass(glassID: glassID),
       canChangeSpacesBehavior: model.canChangeSpacesBehavior(glassID: glassID),
-      canSnap: !model.isMutatingConfiguration,
+      canSnap: !model.isMutatingConfiguration && !windowPreferences.isPositionLocked(for: glassID),
       onTogglePositionLock: { [weak self] in
         self?.togglePositionLock(for: glassID)
       },
@@ -838,7 +961,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     glassID: GlassID,
     preset: DesktopGlassSnapPreset
   ) {
-    guard !model.isMutatingConfiguration,
+    guard !isApplyingLayout, !model.isMutatingConfiguration,
+      !windowPreferences.isPositionLocked(for: glassID),
       let panel = panels[glassID]?.panel,
       let screen = panel.screen ?? NSScreen.main ?? NSScreen.screens.first
     else {
@@ -852,6 +976,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     )
     panel.suppressPlacementPersistence = true
     panel.setFrame(snappedFrame, display: true)
+    layoutRevision &+= 1
     panel.suppressPlacementPersistence = false
     schedulePlacementPersistence(for: panel, delayNanoseconds: 0)
   }
@@ -893,6 +1018,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
 
+    guard !isApplyingLayout else {
+      return
+    }
+    layoutRevision &+= 1
     let isLocked = !windowPreferences.isPositionLocked(for: glassID)
     windowPreferences.setPositionLocked(isLocked, for: glassID)
     panel.isMovable = !isLocked

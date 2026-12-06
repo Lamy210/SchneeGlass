@@ -156,7 +156,8 @@ final class SchneeGlassCompositionRoot {
       configurationRecoveryUseCase: configurationRecoveryUseCase,
       fileActionUseCase: fileActionUseCase,
       folderActionUseCase: folderActionUseCase,
-      runtimeSessionFactory: runtimeSessionFactory
+      runtimeSessionFactory: runtimeSessionFactory,
+      commitGlassLayoutUseCase: CommitGlassLayoutUseCase(configurationStore: configurationStore)
     )
 
     let recoveryInspector = PendingCopyRecoveryInspector()

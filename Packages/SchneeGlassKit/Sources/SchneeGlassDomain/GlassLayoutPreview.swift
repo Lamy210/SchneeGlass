@@ -91,6 +91,25 @@ public struct GlassLayoutPreview: Sendable {
     return GlassLayoutPreview(snapshot: snapshot, before: before, after: after)
   }
 
+  /// Builds a one-step inverse only while the original result is still current.
+  /// Unrelated changes are not reversed. The application must authorize the inverse
+  /// and perform the same commit and read-back checks as any other layout.
+  public func inverse(snapshot: GlassLayoutSnapshot) throws -> GlassLayoutPreview {
+    guard topologyRevision == snapshot.topologyRevision, display == snapshot.display else {
+      throw GlassLayoutPreviewError.staleTopology
+    }
+    let current = try after.map { item in
+      guard let state = snapshot.glasses[item.id],
+        state.id == item.id, state.placement == item.placement, !state.isPositionLocked
+      else {
+        throw GlassLayoutPreviewError.changedTarget(item.id)
+      }
+      return state
+    }
+    let restored = before.map { PlannedGlassLayout(id: $0.id, placement: $0.placement) }
+    return GlassLayoutPreview(snapshot: snapshot, before: current, after: restored)
+  }
+
   /// Recheck against a newly captured authoritative snapshot.
   /// A successful result is still only a precondition check, not a committed change.
   public func revalidate(against current: GlassLayoutSnapshot) throws {

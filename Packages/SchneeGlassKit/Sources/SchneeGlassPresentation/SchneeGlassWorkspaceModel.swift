@@ -145,6 +145,7 @@ public final class SchneeGlassWorkspaceModel {
   private let removeGlassUseCase: RemoveGlassUseCase
   private let updateGlassPlacementUseCase: UpdateGlassPlacementUseCase
   private let resetGlassPositionsUseCase: ResetGlassPositionsUseCase
+  private let commitGlassLayoutUseCase: CommitGlassLayoutUseCase?
   private let updateGlassTitleUseCase: UpdateGlassTitleUseCase
   private let updateGlassSpacesBehaviorUseCase: UpdateGlassSpacesBehaviorUseCase
   private let configurationRecoveryUseCase: ConfigurationRecoveryUseCase
@@ -176,7 +177,8 @@ public final class SchneeGlassWorkspaceModel {
     configurationRecoveryUseCase: ConfigurationRecoveryUseCase,
     fileActionUseCase: WorkspaceFileActionUseCase,
     folderActionUseCase: WorkspaceFolderActionUseCase,
-    runtimeSessionFactory: GlassRuntimeSessionFactory
+    runtimeSessionFactory: GlassRuntimeSessionFactory,
+    commitGlassLayoutUseCase: CommitGlassLayoutUseCase? = nil
   ) {
     self.createGlassUseCase = createGlassUseCase
     self.restoreApplicationUseCase = restoreApplicationUseCase
@@ -184,6 +186,7 @@ public final class SchneeGlassWorkspaceModel {
     self.removeGlassUseCase = removeGlassUseCase
     self.updateGlassPlacementUseCase = updateGlassPlacementUseCase
     self.resetGlassPositionsUseCase = resetGlassPositionsUseCase
+    self.commitGlassLayoutUseCase = commitGlassLayoutUseCase
     self.updateGlassTitleUseCase = updateGlassTitleUseCase
     self.updateGlassSpacesBehaviorUseCase = updateGlassSpacesBehaviorUseCase
     self.configurationRecoveryUseCase = configurationRecoveryUseCase
@@ -435,6 +438,50 @@ public final class SchneeGlassWorkspaceModel {
         return .failed
       } catch {
         notification = .text(.workspaceMessagePlacementFailed)
+        return .failed
+      }
+    }
+  }
+
+  public func commitGlassLayout(
+    preview: GlassLayoutPreview,
+    snapshot: GlassLayoutSnapshot
+  ) async -> GlassPositionResetResult {
+    guard canMutateConfiguration, let commitGlassLayoutUseCase else {
+      return .busy
+    }
+    for state in preview.before {
+      guard let entry = glasses.first(where: { $0.id == state.id }),
+        entry.placement == state.placement, case .idle = entry.interactionState,
+        !isDropBusy(glassID: state.id)
+      else {
+        return .busy
+      }
+    }
+
+    isMutatingConfiguration = true
+    defer { isMutatingConfiguration = false }
+    return await configurationMutationTaskCoordinator.run(ifBusy: .busy) { [weak self] in
+      guard let self else {
+        return .busy
+      }
+      do {
+        let placements = try await commitGlassLayoutUseCase.execute(
+          preview: preview, currentSnapshot: snapshot)
+        for target in placements {
+          if let index = glasses.firstIndex(where: { $0.id == target.id }) {
+            glasses[index].placement = target.placement
+          }
+        }
+        return .updated
+      } catch is CancellationError {
+        return .failed
+      } catch let error as CommitGlassLayoutError {
+        if case .loadFailed = error {
+          enterConfigurationRecoveryRequiredState()
+        }
+        return .failed
+      } catch {
         return .failed
       }
     }
