@@ -7,6 +7,7 @@ public final class DesktopGlassWindowPreferences {
   private let keepOnTopKey: String
   private let opacityKey: String
   private let backgroundMaterialKey: String
+  private let wallpaperAssetKey: String
   private let compactFileTilesKey: String
   private let fileSortKey: String
   private let foldersFirstKey: String
@@ -21,7 +22,8 @@ public final class DesktopGlassWindowPreferences {
     compactFileTilesKey: String = "desktopGlass.compactFileTileIDs.v1",
     fileSortKey: String = "desktopGlass.fileSortByID.v1",
     foldersFirstKey: String = "desktopGlass.foldersFirstIDs.v1",
-    listDisplayKey: String = "desktopGlass.listDisplayIDs.v1"
+    listDisplayKey: String = "desktopGlass.listDisplayIDs.v1",
+    wallpaperAssetKey: String = "desktopGlass.wallpaperAssetByID.v1"
   ) {
     self.defaults = defaults
     self.lockedPositionKey = lockedPositionKey
@@ -32,6 +34,7 @@ public final class DesktopGlassWindowPreferences {
     self.fileSortKey = fileSortKey
     self.foldersFirstKey = foldersFirstKey
     self.listDisplayKey = listDisplayKey
+    self.wallpaperAssetKey = wallpaperAssetKey
   }
 
   public func isPositionLocked(for glassID: GlassID) -> Bool {
@@ -215,7 +218,54 @@ public final class DesktopGlassWindowPreferences {
     persist(glassIDs, forKey: listDisplayKey)
   }
 
+  public static let maximumWallpaperReferences = 4
+
+  public func wallpaperAssetIDs() -> [GlassID: UUID] {
+    guard let raw = defaults.dictionary(forKey: wallpaperAssetKey),
+      raw.count <= Self.maximumWallpaperReferences
+    else {
+      return [:]
+    }
+    var result: [GlassID: UUID] = [:]
+    for (key, value) in raw {
+      guard let id = UUID(uuidString: key), let string = value as? String,
+        let asset = UUID(uuidString: string)
+      else {
+        continue
+      }
+      result[GlassID(rawValue: id)] = asset
+    }
+    return result
+  }
+
+  public func wallpaperAssetID(for glassID: GlassID) -> UUID? {
+    wallpaperAssetIDs()[glassID]
+  }
+
+  @discardableResult
+  public func setWallpaperAssetID(_ asset: UUID?, for glassID: GlassID) -> Bool {
+    var references = wallpaperAssetIDs()
+    references[glassID] = asset
+    guard references.count <= Self.maximumWallpaperReferences else {
+      return false
+    }
+    persistWallpaperReferences(references)
+    return true
+  }
+
+  private func persistWallpaperReferences(_ references: [GlassID: UUID]) {
+    let values = Dictionary(
+      uniqueKeysWithValues: references.map {
+        ($0.key.rawValue.uuidString, $0.value.uuidString)
+      })
+    defaults.set(values, forKey: wallpaperAssetKey)
+  }
+
   public func retainPreferences(onlyFor glassIDs: Set<GlassID>) {
+    let references = wallpaperAssetIDs().filter { glassIDs.contains($0.key) }
+    if references != wallpaperAssetIDs() {
+      persistWallpaperReferences(references)
+    }
     let retainedIDs = Set(glassIDs.map(\.rawValue))
 
     persist(

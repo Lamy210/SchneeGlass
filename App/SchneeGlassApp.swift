@@ -20,7 +20,8 @@ struct SchneeGlassApp: App {
     self.bootstrapState = state
 
     if case .ready(let root) = state {
-      let coordinator = DesktopGlassPanelCoordinator(model: root.workspaceModel)
+      let coordinator = DesktopGlassPanelCoordinator(
+        model: root.workspaceModel, wallpaperStore: root.wallpaperStore)
       self.panelCoordinator = coordinator
       self.globalVisibilityShortcutController = SchneeGlassGlobalVisibilityShortcutController {
         [weak coordinator] in

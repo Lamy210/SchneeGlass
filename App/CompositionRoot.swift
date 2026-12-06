@@ -9,17 +9,20 @@ import SchneeGlassPresentation
 final class SchneeGlassCompositionRoot {
   let workspaceModel: SchneeGlassWorkspaceModel
   let pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel
+  let wallpaperStore: WallpaperAssetStore
 
   private let processInstanceLock: ApplicationProcessLock
 
   private init(
     processInstanceLock: ApplicationProcessLock,
     workspaceModel: SchneeGlassWorkspaceModel,
-    pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel
+    pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel,
+    wallpaperStore: WallpaperAssetStore
   ) {
     self.processInstanceLock = processInstanceLock
     self.workspaceModel = workspaceModel
     self.pendingCopyRecoveryModel = pendingCopyRecoveryModel
+    self.wallpaperStore = wallpaperStore
   }
 
   static func make() throws -> SchneeGlassCompositionRoot {
@@ -199,7 +202,8 @@ final class SchneeGlassCompositionRoot {
     return SchneeGlassCompositionRoot(
       processInstanceLock: processInstanceLock,
       workspaceModel: workspaceModel,
-      pendingCopyRecoveryModel: pendingCopyRecoveryModel
+      pendingCopyRecoveryModel: pendingCopyRecoveryModel,
+      wallpaperStore: WallpaperAssetStore(applicationSupportRoot: baseDirectory)
     )
   }
 }

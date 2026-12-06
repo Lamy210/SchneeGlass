@@ -2,8 +2,10 @@ import AppKit
 import SchneeGlassApplication
 import SchneeGlassDomain
 import SchneeGlassMacOSAdapter
+import SchneeGlassPersistenceAdapter
 import SchneeGlassPresentation
 import SwiftUI
+import UniformTypeIdentifiers
 
 private struct DesktopGlassWindowControls: View {
   @Environment(\.locale) private var locale
@@ -27,6 +29,9 @@ private struct DesktopGlassWindowControls: View {
   let onSetOpacity: @MainActor (DesktopGlassOpacityPreset) -> Void
   let onSetMaterial: @MainActor (GlassBackgroundMaterial) -> Void
   let onEditAppearance: @MainActor () -> Void
+  let hasSessionWallpaper: Bool
+  let onChooseWallpaper: @MainActor () -> Void
+  let onClearWallpaper: @MainActor () -> Void
   let onToggleCompactFileTiles: @MainActor () -> Void
   let onSetFileSort: @MainActor (DesktopGlassFileSortPreference) -> Void
   let onToggleFoldersFirst: @MainActor () -> Void
@@ -157,6 +162,14 @@ private struct DesktopGlassWindowControls: View {
 
         Button(action: onEditAppearance) {
           Label(text(.appearanceStudio), systemImage: "paintpalette")
+        }
+        Button(action: onChooseWallpaper) {
+          Label(text(.chooseSessionWallpaper), systemImage: "photo")
+        }
+        if hasSessionWallpaper {
+          Button(action: onClearWallpaper) {
+            Label(text(.clearSessionWallpaper), systemImage: "photo.badge.minus")
+          }
         }
 
         Button(action: onToggleCompactFileTiles) {
@@ -292,13 +305,23 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private var layoutRevision: UInt64 = 0
   private var topologyRevision: UInt64 = 0
   private var lastAppliedLayout: GlassLayoutPreview?
+  private let wallpaperStore: WallpaperAssetStore?
+  private let wallpaperReader = SelectedWallpaperReader()
+  private var wallpaperRestoreTask: Task<Void, Never>?
+  private var attemptedWallpaperRestores: [GlassID: UUID] = [:]
+  private let wallpaperNormalizer = WallpaperImageNormalizer()
+  private var sessionWallpapers: [GlassID: NSImage] = [:]
+  private var draftWallpaper: (id: GlassID, image: NSImage)?
+  private var isImportingWallpaper = false
 
   init(
     model: SchneeGlassWorkspaceModel,
-    windowPreferences: DesktopGlassWindowPreferences = DesktopGlassWindowPreferences()
+    windowPreferences: DesktopGlassWindowPreferences = DesktopGlassWindowPreferences(),
+    wallpaperStore: WallpaperAssetStore? = nil
   ) {
     self.model = model
     self.windowPreferences = windowPreferences
+    self.wallpaperStore = wallpaperStore
     super.init()
     NotificationCenter.default.addObserver(
       self,
@@ -324,6 +347,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     let currentIDs = Set(model.glasses.map(\.id))
     windowPreferences.retainPreferences(onlyFor: currentIDs)
     visibilityState.retainGlasses(currentIDs)
+    sessionWallpapers = sessionWallpapers.filter { currentIDs.contains($0.key) }
+    attemptedWallpaperRestores = attemptedWallpaperRestores.filter { currentIDs.contains($0.key) }
   }
 
   func sync() {
@@ -353,6 +378,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         updatePanel(for: entry, placement: placement)
       }
     }
+    scheduleWallpaperRestore()
   }
 
   func showAll() {
@@ -679,6 +705,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
     isStopped = true
+    wallpaperRestoreTask?.cancel()
+    wallpaperRestoreTask = nil
+    sessionWallpapers.removeAll()
+    draftWallpaper = nil
     NotificationCenter.default.removeObserver(self)
     closeAll()
   }
@@ -863,6 +893,16 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       onEditAppearance: { [weak self] in
         self?.promptForAppearance(glassID: glassID)
       },
+      hasSessionWallpaper: sessionWallpapers[glassID] != nil
+        || windowPreferences.wallpaperAssetID(for: glassID) != nil,
+      onChooseWallpaper: { [weak self] in
+        Task { @MainActor in
+          await self?.chooseSessionWallpaper(glassID: glassID)
+        }
+      },
+      onClearWallpaper: { [weak self] in
+        self?.clearSessionWallpaper(glassID: glassID)
+      },
       onToggleCompactFileTiles: { [weak self] in
         self?.toggleCompactFileTiles(for: glassID)
       },
@@ -938,6 +978,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       foldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
       backgroundMaterial: previewMaterial ?? windowPreferences.backgroundMaterial(for: glassID),
       backgroundOpacity: (previewOpacity ?? windowPreferences.opacityPreset(for: glassID)).rawValue,
+      wallpaperImage: previewMaterial == nil ? displayedWallpaper(for: glassID) : nil,
       persistedDisplayMode: windowPreferences.usesListDisplay(for: glassID) ? .list : .grid,
       onDisplayModeChange: { [weak self] mode in
         self?.setFileDisplayMode(mode, for: glassID)
@@ -1076,13 +1117,210 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
 
+    guard !isImportingWallpaper else {
+      return
+    }
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
     windowPreferences.setBackgroundMaterial(material, for: glassID)
     refreshDesktopGlassContent(for: panel)
     configureWindowControlsAccessory(for: panel, entry: entry)
   }
 
+  private func scheduleWallpaperRestore() {
+    guard wallpaperRestoreTask == nil, !isImportingWallpaper, !isStopped,
+      !isTerminationFlushStarted, model.hasAuthoritativeConfigurationSnapshot,
+      let wallpaperStore
+    else {
+      return
+    }
+    let pending = windowPreferences.wallpaperAssetIDs().filter { id, asset in
+      panels[id] != nil && sessionWallpapers[id] == nil && attemptedWallpaperRestores[id] != asset
+    }
+    guard !pending.isEmpty else {
+      return
+    }
+    wallpaperRestoreTask = Task { @MainActor [weak self] in
+      guard let self else {
+        return
+      }
+      defer { self.wallpaperRestoreTask = nil }
+      for (id, asset) in pending {
+        guard !Task.isCancelled, !self.isStopped, !self.isTerminationFlushStarted,
+          let panel = self.panels[id]?.panel,
+          self.windowPreferences.wallpaperAssetID(for: id) == asset
+        else {
+          continue
+        }
+        self.attemptedWallpaperRestores[id] = asset
+        do {
+          guard let data = try await wallpaperStore.load(id: asset) else {
+            continue
+          }
+          let normalized = try await self.wallpaperNormalizer.restorePNG(data)
+          guard !Task.isCancelled, !self.isStopped, !self.isTerminationFlushStarted,
+            self.panels[id]?.panel === panel,
+            self.windowPreferences.wallpaperAssetID(for: id) == asset,
+            self.sessionWallpapers[id] == nil,
+            let image = NSImage(data: normalized.pngData),
+            let entry = self.model.glasses.first(where: { $0.id == id })
+          else {
+            continue
+          }
+          self.sessionWallpapers[id] = image
+          self.refreshDesktopGlassContent(for: panel)
+          self.configureWindowControlsAccessory(for: panel, entry: entry)
+        } catch {
+          // Keep the material fallback and saved reference; never log image bytes or paths.
+          continue
+        }
+      }
+    }
+  }
+
+  private func displayedWallpaper(for id: GlassID) -> NSImage? {
+    if let draftWallpaper, draftWallpaper.id == id {
+      return draftWallpaper.image
+    }
+    return sessionWallpapers[id]
+  }
+
+  private func clearSessionWallpaper(glassID: GlassID) {
+    guard !isImportingWallpaper, let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID })
+    else {
+      return
+    }
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
+    refreshDesktopGlassContent(for: panel)
+    configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func chooseSessionWallpaper(glassID: GlassID) async {
+    guard !isImportingWallpaper, wallpaperRestoreTask == nil,
+      !isStopped, !isTerminationFlushStarted,
+      model.canMutateConfiguration,
+      let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState
+    else {
+      return
+    }
+    let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    // Temporary preview limit; no automatic eviction of existing selections.
+    let activeIDs = Set(sessionWallpapers.keys).union(windowPreferences.wallpaperAssetIDs().keys)
+    guard
+      activeIDs.contains(glassID)
+        || activeIDs.count < DesktopGlassWindowPreferences.maximumWallpaperReferences
+    else {
+      showWallpaperFailure(locale: locale)
+      return
+    }
+    isImportingWallpaper = true
+    defer {
+      draftWallpaper = nil
+      isImportingWallpaper = false
+      if panels[glassID]?.panel === panel {
+        refreshDesktopGlassContent(for: panel)
+        if let current = model.glasses.first(where: { $0.id == glassID }) {
+          configureWindowControlsAccessory(for: panel, entry: current)
+        }
+      }
+    }
+
+    let picker = NSOpenPanel()
+    picker.canChooseFiles = true
+    picker.canChooseDirectories = false
+    picker.allowsMultipleSelection = false
+    picker.resolvesAliases = false
+    picker.allowedContentTypes = [.png, .jpeg]
+    guard picker.runModal() == .OK, let url = picker.url else {
+      return
+    }
+    let material = windowPreferences.backgroundMaterial(for: glassID)
+    let opacity = windowPreferences.opacityPreset(for: glassID)
+    let originalAsset = windowPreferences.wallpaperAssetID(for: glassID)
+    do {
+      let bytes = try await wallpaperReader.read(url)
+      let normalized = try await wallpaperNormalizer.normalize(bytes)
+      guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+        panels[glassID]?.panel === panel,
+        let current = model.glasses.first(where: { $0.id == glassID }),
+        case .idle = current.interactionState,
+        windowPreferences.backgroundMaterial(for: glassID) == material,
+        windowPreferences.opacityPreset(for: glassID) == opacity,
+        let image = NSImage(data: normalized.pngData)
+      else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      draftWallpaper = (glassID, image)
+      refreshDesktopGlassContent(for: panel)
+      let confirmation = NSAlert()
+      confirmation.messageText = SchneeGlassPanelText.chooseSessionWallpaper.resolve(locale: locale)
+      confirmation.informativeText =
+        SchneeGlassPanelText.sessionWallpaperDetail.resolve(locale: locale)
+      confirmation.addButton(
+        withTitle: SchneeGlassPanelText.useSessionWallpaper.resolve(locale: locale))
+      confirmation.addButton(withTitle: SchneeGlassPanelText.cancel.resolve(locale: locale))
+      if wallpaperStore != nil {
+        confirmation.addButton(
+          withTitle: SchneeGlassPanelText.appearanceSave.resolve(locale: locale))
+      }
+      let decision = confirmation.runModal()
+      guard decision == .alertFirstButtonReturn || decision == .alertThirdButtonReturn else {
+        return
+      }
+      guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+        panels[glassID]?.panel === panel,
+        let latest = model.glasses.first(where: { $0.id == glassID }),
+        case .idle = latest.interactionState,
+        windowPreferences.backgroundMaterial(for: glassID) == material,
+        windowPreferences.opacityPreset(for: glassID) == opacity
+      else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      guard windowPreferences.wallpaperAssetID(for: glassID) == originalAsset else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      if decision == .alertThirdButtonReturn, let wallpaperStore {
+        let asset = try await wallpaperStore.insert(normalizedPNG: normalized.pngData)
+        guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+          panels[glassID]?.panel === panel,
+          let latest = model.glasses.first(where: { $0.id == glassID }),
+          case .idle = latest.interactionState,
+          windowPreferences.backgroundMaterial(for: glassID) == material,
+          windowPreferences.opacityPreset(for: glassID) == opacity,
+          windowPreferences.wallpaperAssetID(for: glassID) == originalAsset,
+          windowPreferences.setWallpaperAssetID(asset, for: glassID)
+        else {
+          // An immutable orphan may remain. Keep the prior reference.
+          showWallpaperFailure(locale: locale)
+          return
+        }
+      }
+      sessionWallpapers[glassID] = image
+    } catch is CancellationError {
+      return
+    } catch {
+      showWallpaperFailure(locale: locale)
+    }
+  }
+
+  private func showWallpaperFailure(locale: Locale) {
+    let alert = NSAlert()
+    alert.alertStyle = .warning
+    alert.messageText = SchneeGlassPanelText.sessionWallpaperFailure.resolve(locale: locale)
+    alert.addButton(withTitle: "OK")
+    alert.runModal()
+  }
+
   private func promptForAppearance(glassID: GlassID) {
-    guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+    guard !isImportingWallpaper, !isStopped, !isTerminationFlushStarted,
+      model.canMutateConfiguration,
       let panel = panels[glassID]?.panel,
       let entry = model.glasses.first(where: { $0.id == glassID }),
       case .idle = entry.interactionState
@@ -1140,6 +1378,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
 
     let selection = editor.selection
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
     windowPreferences.setBackgroundMaterial(selection.material, for: glassID)
     windowPreferences.setOpacityPreset(selection.opacity, for: glassID)
   }
@@ -1211,6 +1451,9 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     windowPreferences.removeKeepOnTop(for: glassID)
     windowPreferences.removeOpacityPreset(for: glassID)
     windowPreferences.removeBackgroundMaterial(for: glassID)
+    sessionWallpapers[glassID] = nil
+    attemptedWallpaperRestores[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
     windowPreferences.removeCompactFileTiles(for: glassID)
     windowPreferences.removeFileSortPreference(for: glassID)
     windowPreferences.removeFoldersFirst(for: glassID)

@@ -361,3 +361,9 @@
 "menuImportLayoutDetail" = "Review each Glass ID and its before/after global logical-point rectangle. Apply only if you intend these changes. Overlap is possible.";
 
 "tileQuickLook" = "Quick Look";
+
+"panelChooseSessionWallpaper" = "Choose image wallpaper";
+"panelClearSessionWallpaper" = "Clear image wallpaper";
+"panelSessionWallpaperDetail" = "Review the image. Use until quit is temporary. Save appearance keeps it after restart. Cancel restores the previous background.";
+"panelUseSessionWallpaper" = "Use until quit";
+"panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";
