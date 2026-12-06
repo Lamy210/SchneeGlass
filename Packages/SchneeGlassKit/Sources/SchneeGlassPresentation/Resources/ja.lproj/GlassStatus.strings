@@ -350,3 +350,9 @@
 "menuLayoutConfirmation" = "メインディスプレイに表示されている次の個数のGlassに配置を適用しますか？";
 "menuLayoutApply" = "配置を適用";
 "menuLayoutUnavailable" = "配置を確認できませんでした。位置固定、空き領域、保存待ちの変更、画面構成を確認してください。保存済みの場合は現在の配置を確認してから再試行してください。";
+
+"panelChooseSessionWallpaper" = "画像壁紙を選択（今回の起動中のみ）";
+"panelClearSessionWallpaper" = "一時壁紙を解除";
+"panelSessionWallpaperDetail" = "Glass上の画像を確認してください。使用すると終了まで反映され、キャンセルすると以前の背景に戻ります。画像は保存されません。";
+"panelUseSessionWallpaper" = "終了まで使用";
+"panelSessionWallpaperFailure" = "壁紙を利用できませんでした。PNG/JPEG、容量、現在のGlass、4件の上限を確認してください。";

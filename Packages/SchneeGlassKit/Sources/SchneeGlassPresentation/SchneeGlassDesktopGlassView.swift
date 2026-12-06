@@ -13,6 +13,7 @@ public struct SchneeGlassDesktopGlassView: View {
   private let foldersFirst: Bool
   private let backgroundMaterial: GlassBackgroundMaterial
   private let backgroundOpacity: Double
+  private let wallpaperImage: NSImage?
   private let persistedDisplayMode: GlassFileDisplayMode?
   private let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
 
@@ -24,6 +25,7 @@ public struct SchneeGlassDesktopGlassView: View {
     foldersFirst: Bool = false,
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
+    wallpaperImage: NSImage? = nil,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil
   ) {
@@ -34,6 +36,7 @@ public struct SchneeGlassDesktopGlassView: View {
     self.foldersFirst = foldersFirst
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
+    self.wallpaperImage = wallpaperImage
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
   }
@@ -48,6 +51,7 @@ public struct SchneeGlassDesktopGlassView: View {
           foldersFirst: foldersFirst,
           backgroundMaterial: backgroundMaterial,
           backgroundOpacity: backgroundOpacity,
+          wallpaperImage: wallpaperImage,
           persistedDisplayMode: persistedDisplayMode,
           onDisplayModeChange: onDisplayModeChange,
           canChangeDisplayMode: model.hasAuthoritativeConfigurationSnapshot
@@ -113,6 +117,7 @@ struct DesktopGlassSurface: View {
   let foldersFirst: Bool
   let backgroundMaterial: GlassBackgroundMaterial
   let backgroundOpacity: Double
+  let wallpaperImage: NSImage?
   let persistedDisplayMode: GlassFileDisplayMode?
   let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
   let canChangeDisplayMode: Bool
@@ -151,6 +156,7 @@ struct DesktopGlassSurface: View {
     foldersFirst: Bool = false,
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
+    wallpaperImage: NSImage? = nil,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil,
     canChangeDisplayMode: Bool = true,
@@ -173,6 +179,7 @@ struct DesktopGlassSurface: View {
     self.foldersFirst = foldersFirst
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
+    self.wallpaperImage = wallpaperImage
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
     self.canChangeDisplayMode = canChangeDisplayMode
@@ -207,6 +214,7 @@ struct DesktopGlassSurface: View {
     .modifier(
       DesktopGlassBackgroundModifier(
         material: backgroundMaterial,
+        wallpaperImage: wallpaperImage,
         opacity: effectiveBackgroundOpacity,
         reduceTransparency: reduceTransparency
       )
@@ -752,6 +760,7 @@ private struct DesktopFileContent: View {
 private struct DesktopGlassBackgroundModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   let material: GlassBackgroundMaterial
+  let wallpaperImage: NSImage?
   let opacity: Double
   let reduceTransparency: Bool
 
@@ -787,7 +796,20 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
 
   @ViewBuilder
   func body(content: Content) -> some View {
-    if material == .regular && opacity == 1 {
+    if let wallpaperImage, !reduceTransparency {
+      content.background {
+        GeometryReader { geometry in
+          Image(nsImage: wallpaperImage)
+            .resizable()
+            .scaledToFill()
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+            .overlay((colorScheme == .dark ? Color.black : Color.white).opacity(0.55))
+            .opacity(opacity)
+            .accessibilityHidden(true)
+        }
+      }
+    } else if material == .regular && opacity == 1 {
       // Preserve the original native background overload for the default preset.
       // Native Material itself respects the system transparency preference.
       content.background(.regularMaterial)

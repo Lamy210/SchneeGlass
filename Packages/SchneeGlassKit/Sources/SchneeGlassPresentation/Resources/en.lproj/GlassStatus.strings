@@ -350,3 +350,9 @@
 "menuLayoutConfirmation" = "Apply this arrangement to the indicated number of visible Glasses on the main display?";
 "menuLayoutApply" = "Apply layout";
 "menuLayoutUnavailable" = "Layout could not be confirmed. Check locked Glasses, available space, pending changes or display changes. If placement was saved, inspect the current layout before retrying.";
+
+"panelChooseSessionWallpaper" = "Choose image wallpaper (this session)";
+"panelClearSessionWallpaper" = "Clear session wallpaper";
+"panelSessionWallpaperDetail" = "Review this image on the Glass. Use keeps it until the app quits; Cancel restores the previous background. No image is saved.";
+"panelUseSessionWallpaper" = "Use until quit";
+"panelSessionWallpaperFailure" = "Wallpaper unavailable. Check the PNG/JPEG, size, current Glass or four-wallpaper limit.";
