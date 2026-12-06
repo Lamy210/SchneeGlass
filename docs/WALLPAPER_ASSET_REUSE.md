@@ -1,0 +1,5 @@
+# Wallpaper asset capacity: identical payload reuse
+
+Persistent wallpaper Save uses insertOrReuse with normalized PNG bytes. Reuse only byte-identical data at canonical UUID filenames, through the existing bounded PhysicalStateStore read path. Unknown filenames are counted toward capacity but not adopted. Invalid payloads remain stored; topology and I/O errors remain failures. Maximum eight slots and 24 MiB per read; reuse is allowed even at exactly eight entries. More than eight regular files fails closed. Existing insert remains create-only and intentionally retains its behavior.
+
+This reduces repeated imports of identical normalized images but is not garbage collection. Images with equivalent visual content may encode differently and consume separate slots. No file is deleted, renamed or overwritten. Reference validation, actual restart behavior, and native capacity/error UI need macOS QA. Explicit ownership and backup/reference recovery remain prerequisites for deletion. Tests cover duplicate reuse at full capacity, different image rejection, persistence and unknown filename preservation. No new permissions or dependencies.
