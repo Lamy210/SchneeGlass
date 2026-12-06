@@ -44,8 +44,12 @@ public struct PhysicalStateStore: Sendable {
 
     public func readRegularFile(
         in directoryComponents: [String] = [],
-        named filename: String
+        named filename: String,
+        maximumBytes: Int? = nil
     ) throws -> Data? {
+        if let maximumBytes, maximumBytes < 0 {
+            throw PhysicalStateStoreError.ioFailure(EINVAL)
+        }
         try Self.validateComponent(filename)
         guard let directoryDescriptor = try openDirectoryChain(
             components: directoryComponents,
@@ -63,7 +67,7 @@ public struct PhysicalStateStore: Sendable {
         }
         defer { close(fileDescriptor) }
 
-        return try Self.readAll(from: fileDescriptor)
+        return try Self.readAll(from: fileDescriptor, maximumBytes: maximumBytes)
     }
 
     public func writeAtomically(
@@ -494,7 +498,7 @@ public struct PhysicalStateStore: Sendable {
         return descriptor
     }
 
-    private static func readAll(from descriptor: Int32) throws -> Data {
+    private static func readAll(from descriptor: Int32, maximumBytes: Int?) throws -> Data {
         var data = Data()
         var buffer = [UInt8](repeating: 0, count: 64 * 1024)
 
@@ -516,6 +520,9 @@ public struct PhysicalStateStore: Sendable {
                     continue
                 }
                 throw PhysicalStateStoreError.ioFailure(observedErrno)
+            }
+            if let maximumBytes, count > maximumBytes - data.count {
+                throw PhysicalStateStoreError.ioFailure(EFBIG)
             }
             data.append(contentsOf: buffer.prefix(count))
         }
