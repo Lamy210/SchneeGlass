@@ -1135,8 +1135,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       refreshDesktopGlassContent(for: panel)
       let confirmation = NSAlert()
       confirmation.messageText = SchneeGlassPanelText.chooseSessionWallpaper.resolve(locale: locale)
-      confirmation.informativeText = SchneeGlassPanelText.sessionWallpaperDetail.resolve(locale: locale)
-      confirmation.addButton(withTitle: SchneeGlassPanelText.useSessionWallpaper.resolve(locale: locale))
+      confirmation.informativeText =
+        SchneeGlassPanelText.sessionWallpaperDetail.resolve(locale: locale)
+      confirmation.addButton(
+        withTitle: SchneeGlassPanelText.useSessionWallpaper.resolve(locale: locale))
       confirmation.addButton(withTitle: SchneeGlassPanelText.cancel.resolve(locale: locale))
       guard confirmation.runModal() == .alertFirstButtonReturn else {
         return
@@ -1168,7 +1170,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   }
 
   private func promptForAppearance(glassID: GlassID) {
-    guard !isImportingWallpaper, !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+    guard !isImportingWallpaper, !isStopped, !isTerminationFlushStarted,
+      model.canMutateConfiguration,
       let panel = panels[glassID]?.panel,
       let entry = model.glasses.first(where: { $0.id == glassID }),
       case .idle = entry.interactionState
