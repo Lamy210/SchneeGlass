@@ -1192,8 +1192,9 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
     // Temporary preview limit; no automatic eviction of existing selections.
     let activeIDs = Set(sessionWallpapers.keys).union(windowPreferences.wallpaperAssetIDs().keys)
-    guard activeIDs.contains(glassID)
-      || activeIDs.count < DesktopGlassWindowPreferences.maximumWallpaperReferences
+    guard
+      activeIDs.contains(glassID)
+        || activeIDs.count < DesktopGlassWindowPreferences.maximumWallpaperReferences
     else {
       showWallpaperFailure(locale: locale)
       return
