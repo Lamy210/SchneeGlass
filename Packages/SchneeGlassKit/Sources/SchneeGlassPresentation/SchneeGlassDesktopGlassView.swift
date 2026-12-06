@@ -576,6 +576,8 @@ struct DesktopGlassSurface: View {
         title: presentation.title,
         detail: presentation.detail,
         showsProgress: true,
+        compactTitle: progress.totalCount == 1
+          ? GlassLocalizedText.copyingStatus.resolve(locale: locale) : nil,
         onCancelCopy: onCancelCopy
       )
     }
@@ -588,42 +590,64 @@ struct DesktopGlassSurface: View {
     return systemImage
   }
 
+  private func overlayMessage(
+    icon: String, title: String, detail: String?, showsProgress: Bool,
+    fullTitle: String? = nil
+  ) -> some View {
+    VStack(spacing: SchneeGlassSpacing.controlGroup) {
+      if showsProgress {
+        ProgressView()
+          .controlSize(.small)
+          .accessibilityHidden(true)
+      } else {
+        Image(systemName: icon)
+          .font(SchneeGlassTypography.largeSymbol)
+      }
+
+      if let fullTitle {
+        Text(title)
+          .font(SchneeGlassTypography.strongBody)
+          .multilineTextAlignment(.center)
+          .help(fullTitle)
+          .accessibilityLabel(Text(verbatim: fullTitle))
+      } else {
+        Text(title)
+          .font(SchneeGlassTypography.strongBody)
+          .multilineTextAlignment(.center)
+      }
+
+      if let detail {
+        Text(detail)
+          .font(SchneeGlassTypography.supporting)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
+      }
+    }
+  }
+
   private func overlayCard(
     icon: String,
     title: String,
     detail: String?,
     showsProgress: Bool = false,
+    compactTitle: String? = nil,
     onCancelCopy: (() -> Void)? = nil
   ) -> some View {
     ZStack {
       Rectangle()
         .fill(.black.opacity(0.12))
 
-      let message = VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        if showsProgress {
-          ProgressView()
-            .controlSize(.small)
-            .accessibilityHidden(true)
-        } else {
-          Image(systemName: icon)
-            .font(SchneeGlassTypography.largeSymbol)
-        }
-
-        Text(title)
-          .font(SchneeGlassTypography.strongBody)
-          .multilineTextAlignment(.center)
-
-        if let detail {
-          Text(detail)
-            .font(SchneeGlassTypography.supporting)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-        }
+      let message = overlayMessage(
+        icon: icon, title: title, detail: detail, showsProgress: showsProgress)
+      let compactMessage = compactTitle.map {
+        overlayMessage(
+          icon: icon, title: $0, detail: detail, showsProgress: showsProgress,
+          fullTitle: title)
       }
 
       Group {
         if let onCancelCopy {
-          DesktopGlassAdaptiveStatus {
+          DesktopGlassAdaptiveStatus(compactMessage: compactMessage) {
             message
           } action: {
             Button(

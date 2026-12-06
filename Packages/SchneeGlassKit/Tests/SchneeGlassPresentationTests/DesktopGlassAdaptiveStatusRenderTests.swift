@@ -22,6 +22,23 @@ struct DesktopGlassAdaptiveStatusRenderTests {
     #expect(compact >= 500)
   }
 
+  @Test
+  func compactMessageIsUsedOnlyWhenNaturalMessageDoesNotFit() throws {
+    func render(height: CGFloat) throws -> Int {
+      try redPixels(height: height) {
+        DesktopGlassAdaptiveStatus(
+          compactMessage: Rectangle().fill(Color.red).frame(width: 32, height: 20)
+        ) {
+          Rectangle().fill(Color.blue).frame(width: 80, height: 180)
+        } action: {
+          Rectangle().fill(Color.green).frame(width: 32, height: 20)
+        }
+      }
+    }
+    #expect(try render(height: 300) == 0)
+    #expect(try render(height: 100) >= 500)
+  }
+
   private func renderStatus(height: CGFloat) throws -> Int {
     try redPixels(height: height) {
       DesktopGlassAdaptiveStatus {
