@@ -52,3 +52,64 @@ func offlineLayoutPlanRejectsLockedAndUnlistedTargets() throws {
     try OfflineGlassLayoutPlanning.plan(unknown)
   }
 }
+
+private struct ExplicitFixtureRequest: Encodable {
+  let inspection: GlassLayoutInspection
+  let targets: [OfflineExplicitLayoutRequest.Target]
+}
+
+@Test
+func explicitOfflinePlanRoundTripsThroughAuthoritativeImport() throws {
+  let id = GlassID()
+  let placement = try GlassPlacement(x: -900, y: 100)
+  let snapshot = GlassLayoutSnapshot(
+    revision: 4, topologyRevision: 2,
+    display: GlassLayoutDisplay(x: -1000, y: 0, width: 1000, height: 800),
+    glasses: [id: .init(id: id, placement: placement, isPositionLocked: false)])
+  let inspection = try InspectGlassLayoutUseCase.execute(snapshot: snapshot, grantedIDs: [id])
+  let frame = GlassLayoutInspection.Rect(x: 20, y: 30, width: 500, height: 300)
+  let fixture = ExplicitFixtureRequest(
+    inspection: inspection, targets: [.init(id: id.rawValue, frame: frame)])
+  let request = try JSONDecoder().decode(
+    OfflineExplicitLayoutRequest.self, from: JSONEncoder().encode(fixture))
+  let plan = try OfflineGlassLayoutPlanning.planExplicit(request)
+  #expect(plan.changes.first?.after == frame)
+  let preview = try ImportedGlassLayoutPlanning.preview(
+    data: JSONEncoder().encode(plan), snapshot: snapshot)
+  #expect(preview.after.first?.placement.x == -980)
+  #expect(preview.after.first?.placement.y == 470)
+  try preview.revalidate(against: snapshot)
+}
+
+@Test
+func explicitOfflinePlanRejectsLocksUnknownIDsDuplicatesAndOffscreenTargets() throws {
+  let unlocked = try offlineRequest()
+  let locked = try offlineRequest(locked: true)
+  let id = try #require(unlocked.targetIDs.first)
+  let lockedID = try #require(locked.targetIDs.first)
+  let frame = GlassLayoutInspection.Rect(x: 0, y: 0, width: 500, height: 300)
+  let target = OfflineExplicitLayoutRequest.Target(id: id, frame: frame)
+  func request(
+    _ inspection: GlassLayoutInspection, _ targets: [OfflineExplicitLayoutRequest.Target]
+  ) throws -> OfflineExplicitLayoutRequest {
+    let fixture = ExplicitFixtureRequest(inspection: inspection, targets: targets)
+    return try JSONDecoder().decode(
+      OfflineExplicitLayoutRequest.self, from: JSONEncoder().encode(fixture))
+  }
+  #expect(throws: GlassLayoutPlanningError.lockedTarget(GlassID(rawValue: lockedID))) {
+    try OfflineGlassLayoutPlanning.planExplicit(
+      request(locked.inspection, [.init(id: lockedID, frame: frame)]))
+  }
+  #expect(throws: OfflineGlassLayoutError.unknownTarget) {
+    try OfflineGlassLayoutPlanning.planExplicit(
+      request(unlocked.inspection, [.init(id: UUID(), frame: frame)]))
+  }
+  #expect(throws: GlassLayoutPlanningError.duplicateTarget(GlassID(rawValue: id))) {
+    try OfflineGlassLayoutPlanning.planExplicit(request(unlocked.inspection, [target, target]))
+  }
+  let invalid = GlassLayoutInspection.Rect(x: 900, y: 0, width: 500, height: 300)
+  #expect(throws: GlassLayoutPlanningError.insufficientSpace) {
+    try OfflineGlassLayoutPlanning.planExplicit(
+      request(unlocked.inspection, [.init(id: id, frame: invalid)]))
+  }
+}
