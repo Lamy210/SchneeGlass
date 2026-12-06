@@ -351,6 +351,11 @@
 "menuLayoutApply" = "Apply layout";
 "menuLayoutUnavailable" = "Layout could not be confirmed. Check locked Glasses, available space, pending changes or display changes. If placement was saved, inspect the current layout before retrying.";
 
+"panelOpenTerminal" = "Open folder in Terminal";
+"panelOpenVSCode" = "Open folder in VS Code";
+"panelLaunchFailed" = "Could not open folder";
+"panelLaunchFailedDetail" = "Check that the destination app is installed and the folder is still connected. You can also reveal the folder in Finder.";
+
 "panelChooseSessionWallpaper" = "Choose image wallpaper (this session)";
 "panelClearSessionWallpaper" = "Clear session wallpaper";
 "panelSessionWallpaperDetail" = "Review this image on the Glass. Use keeps it until the app quits; Cancel restores the previous background. No image is saved.";
