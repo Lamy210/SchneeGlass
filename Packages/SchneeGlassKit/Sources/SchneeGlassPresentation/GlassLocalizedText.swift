@@ -227,6 +227,12 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuLayoutConfirmation
   case menuLayoutApply
   case menuLayoutUnavailable
+  case menuVisibilityProfiles
+  case menuVisibilityProfileSlot
+  case menuSaveVisibilityProfile
+  case menuRestoreVisibilityProfile
+  case menuVisibilityProfileDetail
+  case menuVisibilityProfileUnavailable
   case menuCopyLayoutJSON
   case menuImportLayoutJSON
   case menuImportLayoutDetail
@@ -564,6 +570,12 @@ public enum SchneeGlassCopyRecoveryText: CaseIterable {
 
 /// App-host commands and position-reset notifications.
 public enum SchneeGlassMenuText: CaseIterable {
+  case visibilityProfiles
+  case visibilityProfileSlot
+  case saveVisibilityProfile
+  case restoreVisibilityProfile
+  case visibilityProfileDetail
+  case visibilityProfileUnavailable
   case copyLayoutJSON
   case importLayoutJSON
   case importLayoutDetail
@@ -629,6 +641,18 @@ public enum SchneeGlassMenuText: CaseIterable {
       key = .menuLayoutApply
     case .layoutUnavailable:
       key = .menuLayoutUnavailable
+    case .visibilityProfiles:
+      key = .menuVisibilityProfiles
+    case .visibilityProfileSlot:
+      key = .menuVisibilityProfileSlot
+    case .saveVisibilityProfile:
+      key = .menuSaveVisibilityProfile
+    case .restoreVisibilityProfile:
+      key = .menuRestoreVisibilityProfile
+    case .visibilityProfileDetail:
+      key = .menuVisibilityProfileDetail
+    case .visibilityProfileUnavailable:
+      key = .menuVisibilityProfileUnavailable
     case .copyLayoutJSON:
       key = .menuCopyLayoutJSON
     case .importLayoutJSON:

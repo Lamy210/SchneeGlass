@@ -11,6 +11,21 @@ public struct DesktopGlassVisibilityState: Sendable {
     !hidesAll && !individuallyHidden.contains(id)
   }
 
+  /// Apply only if the saved set still has at least one current member.
+  /// New or omitted Glasses stay hidden; no registration is changed.
+  @discardableResult
+  public mutating func applyProfile(
+    visibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
+  ) -> Bool {
+    let matching = visibleIDs.intersection(currentIDs)
+    guard !matching.isEmpty else {
+      return false
+    }
+    hidesAll = false
+    individuallyHidden = currentIDs.subtracting(matching)
+    return true
+  }
+
   public mutating func showAll() {
     hidesAll = false
     individuallyHidden.removeAll()

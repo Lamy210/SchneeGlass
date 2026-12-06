@@ -298,6 +298,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private let windowPreferences: DesktopGlassWindowPreferences
   private var panels: [GlassID: PanelRecord] = [:]
   private var visibilityState = DesktopGlassVisibilityState()
+  private let visibilityProfiles = WorkspaceVisibilityProfiles()
   private var isPanelCreationSuppressed = false
   private var isTerminationFlushStarted = false
   private var isStopped = false
@@ -422,6 +423,42 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     } else {
       hideAll()
     }
+  }
+
+  var canChangeVisibilityProfile: Bool {
+    !isStopped && !isApplyingLayout && !isPanelCreationSuppressed
+      && !isTerminationFlushStarted && model.canMutateConfiguration
+      && model.glasses.allSatisfy { $0.interactionState == .idle }
+  }
+
+  func saveVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot) -> Bool {
+    guard canChangeVisibilityProfile else {
+      return false
+    }
+    let ids = Set(model.glasses.compactMap { entry in
+      entry.placement != nil && panels[entry.id]?.panel.isVisible == true
+        ? entry.id : nil
+    })
+    return visibilityProfiles.save(ids, to: slot)
+  }
+
+  func restoreVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot) -> Bool {
+    guard canChangeVisibilityProfile, let ids = visibilityProfiles.load(slot) else {
+      return false
+    }
+    let current = Set(model.glasses.filter { $0.placement != nil }.map(\.id))
+    guard visibilityState.applyProfile(visibleIDs: ids, currentIDs: current) else {
+      return false
+    }
+    sync()
+    for (id, record) in panels {
+      if visibilityState.presentsPanel(for: id) {
+        record.panel.orderFrontRegardless()
+      } else {
+        record.panel.orderOut(nil)
+      }
+    }
+    return true
   }
 
   var canChangeIndividualVisibility: Bool {

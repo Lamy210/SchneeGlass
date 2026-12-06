@@ -367,3 +367,10 @@
 "panelSessionWallpaperDetail" = "画像を確認してください。「終了まで使用」は一時反映、「外観を保存」は再起動後も復元します。キャンセルすると以前の背景に戻ります。";
 "panelUseSessionWallpaper" = "終了まで使用";
 "panelSessionWallpaperFailure" = "壁紙を利用できませんでした。画像形式・容量・Glassの状態・壁紙上限（使用4件／保存8件）を確認してください。";
+
+"menuVisibilityProfiles" = "ワークスペース表示プロファイル";
+"menuVisibilityProfileSlot" = "プロファイル";
+"menuSaveVisibilityProfile" = "現在の表示状態を保存";
+"menuRestoreVisibilityProfile" = "表示状態を復元";
+"menuVisibilityProfileDetail" = "現在表示中のGlassをこのスロットに保存しますか？ファイルや配置は変更されません。";
+"menuVisibilityProfileUnavailable" = "利用可能なプロファイルがないか、Glassが操作中です。「すべて表示」で復旧できます。";

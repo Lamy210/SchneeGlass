@@ -229,6 +229,42 @@ private struct SchneeGlassMenuBarContent: View {
 
     Divider()
 
+    Menu(SchneeGlassMenuText.visibilityProfiles.resolve(locale: locale)) {
+      ForEach(WorkspaceVisibilityProfileSlot.allCases, id: \.rawValue) { slot in
+        Menu(
+          SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
+            + " " + String(slot.rawValue)
+        ) {
+          Button(SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)) {
+            let confirmation = NSAlert()
+            confirmation.messageText = SchneeGlassMenuText.saveVisibilityProfile.resolve(
+              locale: locale)
+            confirmation.informativeText = SchneeGlassMenuText.visibilityProfileDetail.resolve(
+              locale: locale)
+            confirmation.addButton(
+              withTitle: SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale))
+            confirmation.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+            guard confirmation.runModal() == .alertFirstButtonReturn else {
+              return
+            }
+            if !panelCoordinator.saveVisibilityProfile(slot) {
+              presentResetFailure(
+                message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
+                locale: locale)
+            }
+          }
+          Button(SchneeGlassMenuText.restoreVisibilityProfile.resolve(locale: locale)) {
+            if !panelCoordinator.restoreVisibilityProfile(slot) {
+              presentResetFailure(
+                message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
+                locale: locale)
+            }
+          }
+        }
+      }
+    }
+    .disabled(!panelCoordinator.canChangeVisibilityProfile || model.glasses.isEmpty)
+
     Menu(SchneeGlassMenuText.arrangeGlasses.resolve(locale: locale)) {
       Button(SchneeGlassMenuText.arrangeGrid.resolve(locale: locale)) {
         requestGlassArrangement(coordinator: panelCoordinator, locale: locale, columns: 0)
