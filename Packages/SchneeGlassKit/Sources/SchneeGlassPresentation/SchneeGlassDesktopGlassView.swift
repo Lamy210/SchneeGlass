@@ -486,6 +486,7 @@ struct DesktopGlassSurface: View {
         foldersFirst: foldersFirst,
         filterQuery: fileFilter.effectiveQuery,
         kindFilter: fileFilter.effectiveKind,
+        allowsPreview: entry.interactionState == .idle,
         onOpen: onOpen,
         onReveal: onReveal
       )
@@ -645,6 +646,7 @@ struct DesktopGlassSurface: View {
 private struct DesktopFileContent: View {
   @Environment(\.locale) private var locale
   @State private var selection = DesktopGlassSelection()
+  @State private var previewItem: GlassItem?
   let snapshot: FolderSnapshot
   let displayMode: GlassFileDisplayMode
   let density: DesktopGlassFileGridDensity
@@ -652,6 +654,7 @@ private struct DesktopFileContent: View {
   let foldersFirst: Bool
   let filterQuery: String
   let kindFilter: DesktopGlassFileKindFilter
+  let allowsPreview: Bool
   let onOpen: (GlassItem) -> Void
   let onReveal: (GlassItem) -> Void
 
@@ -682,9 +685,25 @@ private struct DesktopFileContent: View {
     }
     .onChange(of: items.map(\.id)) { _, ids in
       selection.retain(ids)
+      if let previewItem, !ids.contains(previewItem.id) {
+        self.previewItem = nil
+      }
     }
     .onChange(of: snapshot.folderIdentity) { _, _ in
       selection.clear()
+      previewItem = nil
+    }
+    .onChange(of: snapshot.generation) { _, _ in
+      previewItem = nil
+    }
+    .onChange(of: allowsPreview) { _, allowed in
+      if !allowed {
+        previewItem = nil
+      }
+    }
+    .sheet(item: $previewItem) { item in
+      DesktopQuickLookView(url: item.url)
+        .frame(minWidth: 360, minHeight: 240)
     }
     .onKeyPress(.escape) {
       guard !selection.selected.isEmpty else {
@@ -735,6 +754,18 @@ private struct DesktopFileContent: View {
       }
     }
   }
+  private func previewAction(for item: GlassItem, items: [GlassItem]) -> (() -> Void)? {
+    guard allowsPreview,
+      DesktopQuickLookPolicy.allows(item, in: snapshot),
+      items.contains(item)
+    else {
+      return nil
+    }
+    return {
+      previewItem = item
+    }
+  }
+
   private func selectableTile(_ item: GlassItem, items: [GlassItem]) -> some View {
     GlassInteractiveFileTile(
       item: item, onOpen: onOpen, onReveal: onReveal, displayMode: displayMode,
@@ -744,7 +775,8 @@ private struct DesktopFileContent: View {
         selection.select(
           item.id, visible: items.map(\.id),
           extending: modifiers.contains(.shift), toggling: modifiers.contains(.command))
-      }
+      },
+      onPreview: previewAction(for: item, items: items)
     )
   }
 }

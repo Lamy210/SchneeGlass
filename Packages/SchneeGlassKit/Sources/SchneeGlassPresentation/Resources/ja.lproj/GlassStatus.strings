@@ -359,3 +359,5 @@
 "menuCopyLayoutJSON" = "AI向け配置JSONをコピー";
 "menuImportLayoutJSON" = "クリップボードの配置JSONを確認";
 "menuImportLayoutDetail" = "各Glass IDと変更前後のグローバル論理座標（x、y、幅、高さ）を確認してください。意図した変更のみ適用してください。重なりが発生する場合があります。";
+
+"tileQuickLook" = "クイックルック";
