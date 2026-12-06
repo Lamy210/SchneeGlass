@@ -38,7 +38,7 @@ public struct PhysicalStateStore: Sendable {
         components: directoryComponents,
         create: true
       )
-      else {
+    else {
       throw PhysicalStateStoreError.ioFailure(ENOENT)
     }
     close(directoryDescriptor)
@@ -58,7 +58,7 @@ public struct PhysicalStateStore: Sendable {
         components: directoryComponents,
         create: false
       )
-      else {
+    else {
       return nil
     }
     defer { close(directoryDescriptor) }
@@ -68,7 +68,7 @@ public struct PhysicalStateStore: Sendable {
         directoryDescriptor: directoryDescriptor,
         filename: filename
       )
-      else {
+    else {
       return nil
     }
     defer { close(fileDescriptor) }
@@ -88,7 +88,7 @@ public struct PhysicalStateStore: Sendable {
         components: directoryComponents,
         create: true
       )
-      else {
+    else {
       throw PhysicalStateStoreError.ioFailure(ENOENT)
     }
     defer { close(directoryDescriptor) }
@@ -149,7 +149,7 @@ public struct PhysicalStateStore: Sendable {
         directoryDescriptor: directoryDescriptor,
         filename: temporaryName
       ) == temporaryIdentity
-      else {
+    else {
       throw PhysicalStateStoreError.unsafeTopology
     }
 
@@ -175,7 +175,7 @@ public struct PhysicalStateStore: Sendable {
         components: directoryComponents,
         create: false
       )
-      else {
+    else {
       return []
     }
     defer { close(directoryDescriptor) }
@@ -232,7 +232,7 @@ public struct PhysicalStateStore: Sendable {
         components: directoryComponents,
         create: false
       )
-      else {
+    else {
       return
     }
     defer { close(directoryDescriptor) }
@@ -242,7 +242,7 @@ public struct PhysicalStateStore: Sendable {
         directoryDescriptor: directoryDescriptor,
         filename: filename
       )
-      else {
+    else {
       return
     }
     defer { close(fileDescriptor) }
@@ -253,7 +253,7 @@ public struct PhysicalStateStore: Sendable {
         directoryDescriptor: directoryDescriptor,
         filename: filename
       ) == expectedIdentity
-      else {
+    else {
       throw PhysicalStateStoreError.unsafeTopology
     }
 
@@ -288,7 +288,7 @@ public struct PhysicalStateStore: Sendable {
             component: component,
             create: create
           )
-          else {
+        else {
           close(descriptor)
           return nil
         }
@@ -318,7 +318,7 @@ public struct PhysicalStateStore: Sendable {
             component: component,
             create: create
           )
-          else {
+        else {
           close(descriptor)
           return nil
         }
