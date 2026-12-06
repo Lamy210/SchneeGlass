@@ -341,3 +341,12 @@
 "panelAppearancePreviewDetail" = "このGlassの背景をプレビューできます。保存で設定を反映し、キャンセルで保存済みの外観に戻します。";
 "panelAppearanceSave" = "外観を保存";
 "panelAppearanceConflict" = "Glassまたは設定が変更されたため、外観を保存できませんでした。";
+
+"menuArrangeGlasses" = "表示中のGlassを整列";
+"menuArrangeGrid" = "グリッド";
+"menuArrangeRow" = "横一列";
+"menuArrangeColumn" = "縦一列";
+"menuUndoLayout" = "直前の整列を取り消す";
+"menuLayoutConfirmation" = "メインディスプレイに表示されている次の個数のGlassに配置を適用しますか？";
+"menuLayoutApply" = "配置を適用";
+"menuLayoutUnavailable" = "配置を確認できませんでした。位置固定、空き領域、保存待ちの変更、画面構成を確認してください。保存済みの場合は現在の配置を確認してから再試行してください。";

@@ -341,3 +341,12 @@
 "panelAppearancePreviewDetail" = "Preview the selected background on this Glass. Save keeps the settings; Cancel restores the committed appearance.";
 "panelAppearanceSave" = "Save appearance";
 "panelAppearanceConflict" = "Appearance could not be saved because the Glass or its settings changed.";
+
+"menuArrangeGlasses" = "Arrange visible Glasses";
+"menuArrangeGrid" = "Grid";
+"menuArrangeRow" = "Horizontal row";
+"menuArrangeColumn" = "Vertical column";
+"menuUndoLayout" = "Undo last arrangement";
+"menuLayoutConfirmation" = "Apply this arrangement to the indicated number of visible Glasses on the main display?";
+"menuLayoutApply" = "Apply layout";
+"menuLayoutUnavailable" = "Layout could not be confirmed. Check locked Glasses, available space, pending changes or display changes. If placement was saved, inspect the current layout before retrying.";
