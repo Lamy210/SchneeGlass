@@ -4,4 +4,7 @@ public enum GlassBackgroundMaterial: String, Codable, CaseIterable, Sendable {
   case thin
   case thick
   case solid
+  case auroraGradient
+  case midnightGradient
+  case roseGradient
 }
