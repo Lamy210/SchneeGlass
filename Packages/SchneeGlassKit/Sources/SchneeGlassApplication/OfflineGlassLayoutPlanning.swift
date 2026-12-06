@@ -9,8 +9,8 @@ public struct OfflineGlassLayoutRequest: Decodable, Sendable {
   public let gap: Double?
 }
 
-public struct OfflineGlassLayoutPlan: Encodable, Sendable {
-  public struct Change: Encodable, Sendable {
+public struct OfflineGlassLayoutPlan: Codable, Sendable {
+  public struct Change: Codable, Sendable {
     public let id: UUID
     public let before: GlassLayoutInspection.Rect
     public let after: GlassLayoutInspection.Rect

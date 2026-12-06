@@ -355,3 +355,7 @@
 "panelOpenVSCode" = "Open folder in VS Code";
 "panelLaunchFailed" = "Could not open folder";
 "panelLaunchFailedDetail" = "Check that the destination app is installed and the folder is still connected. You can also reveal the folder in Finder.";
+
+"menuCopyLayoutJSON" = "Copy layout JSON for AI";
+"menuImportLayoutJSON" = "Preview layout JSON from clipboard";
+"menuImportLayoutDetail" = "Review each Glass ID and its before/after global logical-point rectangle. Apply only if you intend these changes. Overlap is possible.";
