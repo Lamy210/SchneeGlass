@@ -148,7 +148,7 @@ public struct OfflineLayoutMCP {
     ]
     return [
       "name": "plan_grid",
-      "description": "Generate an offline layout proposal from explicitly supplied inspection JSON.",
+      "description": "Plan a layout from supplied inspection JSON.",
       "inputSchema": [
         "type": "object",
         "required": ["inspection", "targetIDs", "columns"],
