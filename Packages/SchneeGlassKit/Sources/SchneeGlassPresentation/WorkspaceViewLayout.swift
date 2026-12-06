@@ -1,0 +1,29 @@
+import SchneeGlassDomain
+
+enum WorkspaceViewLayoutMode: Hashable {
+  case list
+  case tabs
+  case split
+}
+
+struct WorkspaceViewLayout: Equatable {
+  let mode: WorkspaceViewLayoutMode
+  let primary: GlassID?
+  let secondary: GlassID?
+
+  static func resolve(
+    mode: WorkspaceViewLayoutMode, ids: [GlassID],
+    primary: GlassID?, secondary: GlassID?, requiresList: Bool
+  ) -> Self {
+    guard !requiresList, mode != .list, ids.count >= 2 else {
+      return Self(mode: .list, primary: nil, secondary: nil)
+    }
+    let first = primary.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
+    guard mode == .split else {
+      return Self(mode: .tabs, primary: first, secondary: nil)
+    }
+    let second = secondary.flatMap { ids.contains($0) && $0 != first ? $0 : nil }
+      ?? ids.first { $0 != first }
+    return Self(mode: second == nil ? .tabs : .split, primary: first, secondary: second)
+  }
+}

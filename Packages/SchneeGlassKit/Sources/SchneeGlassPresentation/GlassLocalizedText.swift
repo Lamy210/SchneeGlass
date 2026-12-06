@@ -48,6 +48,12 @@ enum GlassLocalizedText: String, CaseIterable {
   case noMatchingGlasses
   case noMatchingGlassesDetail
   case workspaceSearchCount
+  case workspaceLayoutMode
+  case workspaceLayoutList
+  case workspaceLayoutTabs
+  case workspaceLayoutSplit
+  case workspacePrimaryGlass
+  case workspaceSecondaryGlass
   case hideFileFilter
   case filterFiles
   case showAsList

@@ -7,6 +7,7 @@ import SwiftUI
 public struct SchneeGlassWorkspaceView: View {
   @Environment(\.locale) private var locale
   @Bindable private var model: SchneeGlassWorkspaceModel
+  @State private var layoutMode: WorkspaceViewLayoutMode = .list
 
   public init(model: SchneeGlassWorkspaceModel) {
     self._model = Bindable(wrappedValue: model)
@@ -86,8 +87,23 @@ public struct SchneeGlassWorkspaceView: View {
           await model.renameGlass(glassID: glassID, title: title)
         }
       },
-      canRemove: { model.canRemoveGlass(glassID: $0) }
+      canRemove: { model.canRemoveGlass(glassID: $0) },
+      layoutMode: layoutMode
     )
+    .toolbar {
+      ToolbarItem(placement: .automatic) {
+        Picker(GlassLocalizedText.workspaceLayoutMode.resolve(locale: locale), selection: $layoutMode) {
+          Text(GlassLocalizedText.workspaceLayoutList.resolve(locale: locale))
+            .tag(WorkspaceViewLayoutMode.list)
+          Text(GlassLocalizedText.workspaceLayoutTabs.resolve(locale: locale))
+            .tag(WorkspaceViewLayoutMode.tabs)
+          Text(GlassLocalizedText.workspaceLayoutSplit.resolve(locale: locale))
+            .tag(WorkspaceViewLayoutMode.split)
+        }
+        .pickerStyle(.menu)
+        .disabled(model.glasses.count < 2 || model.isMutatingConfiguration)
+      }
+    }
   }
 }
 
@@ -118,9 +134,12 @@ struct WorkspaceSurface: View {
   var canRename: @MainActor (GlassID) -> Bool = { _ in false }
   var onRename: @MainActor (GlassID, String) -> Void = { _, _ in }
   var canRemove: @MainActor (GlassID) -> Bool = { _ in true }
+  var layoutMode: WorkspaceViewLayoutMode = .list
 
   @State private var isSearchVisible = false
   @State private var glassQuery = ""
+  @State private var primaryGlassID: GlassID?
+  @State private var secondaryGlassID: GlassID?
   @State private var glassStatus: WorkspaceGlassStatusFilter = .all
   @FocusState private var isSearchFocused: Bool
 
@@ -274,46 +293,102 @@ struct WorkspaceSurface: View {
             }
           }
 
-          ForEach(visibleGlasses) { entry in
-            GlassPreviewSurface(
-              entry: entry,
-              canRemove: !isMutatingConfiguration
-                && !requiresConfigurationRecovery
-                && canRemove(entry.id)
-                && GlassInteractionPolicy.allowsRemoval(during: entry.interactionState),
-              onOpen: onOpen,
-              onReveal: onReveal,
-              onRemove: {
-                onRemove(entry.id)
-              },
-              onPlanDrop: { urls in
-                await onPlanDrop(entry.id, urls)
-              },
-              onCancelDrop: {
-                onCancelDrop(entry.id)
-              },
-              onCancelCopy: {
-                onCancelCopy(entry.id)
-              },
-              onPerformDrop: { urls in
-                await onPerformDrop(entry.id, urls)
-              },
-              canReconnectSource: canReconnectSource(entry.id),
-              onReconnectSource: {
-                onReconnectSource(entry.id)
-              },
-              canRefresh: canRefresh(entry.id),
-              onRefresh: { onRefresh(entry.id) },
-              canRevealConnectedFolder: canRevealConnectedFolder(entry.id),
-              onRevealConnectedFolder: { onRevealConnectedFolder(entry.id) },
-              canRename: canRename(entry.id),
-              onRename: { title in onRename(entry.id, title) }
-            )
-          }
+          workspaceCards(visibleGlasses)
         }
         .padding(SchneeGlassPadding.workspaceContent)
       }
     }
+  }
+
+  @ViewBuilder
+  private func workspaceCards(_ entries: [GlassWorkspaceEntry]) -> some View {
+    // Never hide cancellation or recovery controls behind a different tab.
+    let busy = isRestoring || isMutatingConfiguration || requiresConfigurationRecovery
+      || glasses.contains { $0.interactionState != .idle }
+    let layout = WorkspaceViewLayout.resolve(
+      mode: layoutMode, ids: entries.map(\.id), primary: primaryGlassID,
+      secondary: secondaryGlassID, requiresList: busy)
+    if layout.mode == .list {
+      ForEach(entries) { entry in
+        glassCard(entry)
+      }
+    } else if let first = layout.primary,
+      let entry = entries.first(where: { $0.id == first })
+    {
+      HStack {
+        Picker(
+          GlassLocalizedText.workspacePrimaryGlass.resolve(locale: locale),
+          selection: Binding(
+            get: { first },
+            set: { primaryGlassID = $0 })
+        ) {
+          ForEach(entries) { candidate in
+            Text(candidate.title).tag(candidate.id)
+          }
+        }
+        if let second = layout.secondary {
+          Picker(
+            GlassLocalizedText.workspaceSecondaryGlass.resolve(locale: locale),
+            selection: Binding(
+              get: { second },
+              set: { secondaryGlassID = $0 })
+          ) {
+            ForEach(entries.filter { $0.id != first }) { candidate in
+              Text(candidate.title).tag(candidate.id)
+            }
+          }
+        }
+      }
+      if let second = layout.secondary,
+        let other = entries.first(where: { $0.id == second })
+      {
+        HSplitView {
+          glassCard(entry)
+            .frame(minWidth: 240)
+          glassCard(other)
+            .frame(minWidth: 240)
+        }
+      } else {
+        glassCard(entry)
+      }
+    }
+  }
+
+  private func glassCard(_ entry: GlassWorkspaceEntry) -> some View {
+    GlassPreviewSurface(
+      entry: entry,
+      canRemove: !isMutatingConfiguration
+        && !requiresConfigurationRecovery
+        && canRemove(entry.id)
+        && GlassInteractionPolicy.allowsRemoval(during: entry.interactionState),
+      onOpen: onOpen,
+      onReveal: onReveal,
+      onRemove: {
+        onRemove(entry.id)
+      },
+      onPlanDrop: { urls in
+        await onPlanDrop(entry.id, urls)
+      },
+      onCancelDrop: {
+        onCancelDrop(entry.id)
+      },
+      onCancelCopy: {
+        onCancelCopy(entry.id)
+      },
+      onPerformDrop: { urls in
+        await onPerformDrop(entry.id, urls)
+      },
+      canReconnectSource: canReconnectSource(entry.id),
+      onReconnectSource: {
+        onReconnectSource(entry.id)
+      },
+      canRefresh: canRefresh(entry.id),
+      onRefresh: { onRefresh(entry.id) },
+      canRevealConnectedFolder: canRevealConnectedFolder(entry.id),
+      onRevealConnectedFolder: { onRevealConnectedFolder(entry.id) },
+      canRename: canRename(entry.id),
+      onRename: { title in onRename(entry.id, title) }
+    )
   }
 
   private var emptyWorkspace: some View {

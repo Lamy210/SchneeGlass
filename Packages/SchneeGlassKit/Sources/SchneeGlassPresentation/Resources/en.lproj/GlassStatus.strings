@@ -367,3 +367,10 @@
 "panelSessionWallpaperDetail" = "Review the image. Use until quit is temporary. Save appearance keeps it after restart. Cancel restores the previous background.";
 "panelUseSessionWallpaper" = "Use until quit";
 "panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";
+
+"workspaceLayoutMode" = "Workspace view";
+"workspaceLayoutList" = "List";
+"workspaceLayoutTabs" = "Tabs";
+"workspaceLayoutSplit" = "Split";
+"workspacePrimaryGlass" = "Primary Glass";
+"workspaceSecondaryGlass" = "Secondary Glass";
