@@ -19,7 +19,7 @@ final class DesktopFileThumbnailService {
     isGenerating = true
     defer { isGenerating = false }
     let request = QLThumbnailGenerator.Request(
-      fileAt: url, size: CGSize(width: 64, height: 64), scale: 2,
+      fileAt: url, size: .init(width: 64, height: 64), scale: 2,
       representationTypes: .thumbnail)
     let image: CGImage? = await withCheckedContinuation { continuation in
       QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
