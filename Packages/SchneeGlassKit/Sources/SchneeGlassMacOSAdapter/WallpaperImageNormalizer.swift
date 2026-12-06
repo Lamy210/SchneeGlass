@@ -50,7 +50,8 @@ public actor WallpaperImageNormalizer {
     else {
       throw WallpaperImageError.decodeFailed
     }
-    let formats = restoring ? [UTType.png.identifier] : [UTType.png.identifier, UTType.jpeg.identifier]
+    let formats =
+      restoring ? [UTType.png.identifier] : [UTType.png.identifier, UTType.jpeg.identifier]
     guard formats.contains(type as String),
       CGImageSourceGetCount(source) == 1
     else {
