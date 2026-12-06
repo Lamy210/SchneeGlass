@@ -351,4 +351,9 @@
 "menuLayoutApply" = "配置を適用";
 "menuLayoutUnavailable" = "配置を確認できませんでした。位置固定、空き領域、保存待ちの変更、画面構成を確認してください。保存済みの場合は現在の配置を確認してから再試行してください。";
 
+"panelOpenTerminal" = "フォルダをターミナルで開く";
+"panelOpenVSCode" = "フォルダをVS Codeで開く";
+"panelLaunchFailed" = "フォルダを開けませんでした";
+"panelLaunchFailedDetail" = "対象アプリのインストールとフォルダの接続状態を確認してください。Finderでフォルダを表示することもできます。";
+
 "tileQuickLook" = "クイックルック";
