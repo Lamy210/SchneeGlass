@@ -350,3 +350,7 @@
 "menuLayoutConfirmation" = "メインディスプレイに表示されている次の個数のGlassに配置を適用しますか？";
 "menuLayoutApply" = "配置を適用";
 "menuLayoutUnavailable" = "配置を確認できませんでした。位置固定、空き領域、保存待ちの変更、画面構成を確認してください。保存済みの場合は現在の配置を確認してから再試行してください。";
+
+"menuCopyLayoutJSON" = "AI向け配置JSONをコピー";
+"menuImportLayoutJSON" = "クリップボードの配置JSONを確認";
+"menuImportLayoutDetail" = "各Glass IDと変更前後のグローバル論理座標（x、y、幅、高さ）を確認してください。意図した変更のみ適用してください。重なりが発生する場合があります。";

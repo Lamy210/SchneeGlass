@@ -1,4 +1,5 @@
 import AppKit
+import SchneeGlassApplication
 import SchneeGlassDomain
 import SchneeGlassMacOSAdapter
 import SchneeGlassPresentation
@@ -449,6 +450,24 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         displayHint: screen.localizedName),
       glasses: states
     )
+  }
+
+  func copyableLayoutJSON() throws -> String {
+    guard let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    let inspection = try InspectGlassLayoutUseCase.execute(
+      snapshot: snapshot, grantedIDs: Set(snapshot.glasses.keys))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    return String(decoding: try encoder.encode(inspection), as: UTF8.self)
+  }
+
+  func prepareImportedLayout(data: Data) throws -> GlassLayoutPreview {
+    guard let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    return try ImportedGlassLayoutPlanning.preview(data: data, snapshot: snapshot)
   }
 
   func prepareArrangement(columns: Int?) throws -> GlassLayoutPreview {

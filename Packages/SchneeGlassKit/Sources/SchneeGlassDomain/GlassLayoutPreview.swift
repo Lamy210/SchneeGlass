@@ -91,6 +91,57 @@ public struct GlassLayoutPreview: Sendable {
     return GlassLayoutPreview(snapshot: snapshot, before: before, after: after)
   }
 
+  /// Validates an explicit, single-display proposal using authoritative current state.
+  /// All targets must be unlocked and contained within the selected usable display.
+  /// Non-target panels are deliberately not moved; overlap with them is allowed.
+  public static func explicit(
+    placements: [(GlassID, GlassPlacement)], snapshot: GlassLayoutSnapshot
+  ) throws -> GlassLayoutPreview {
+    guard !placements.isEmpty, placements.count <= SemanticGlassLayoutPlanner.maximumTargets else {
+      throw GlassLayoutPlanningError.invalidTargetCount
+    }
+    let display = snapshot.display
+    let values = [display.x, display.y, display.width, display.height]
+    guard values.allSatisfy({ $0.isFinite && abs($0) <= 1_000_000 }),
+      display.width > 0, display.height > 0
+    else {
+      throw GlassLayoutPlanningError.invalidDisplay
+    }
+
+    var before: [GlassLayoutState] = []
+    var after: [PlannedGlassLayout] = []
+    var seen: Set<GlassID> = []
+    for (id, placement) in placements {
+      guard seen.insert(id).inserted else {
+        throw GlassLayoutPlanningError.duplicateTarget(id)
+      }
+      guard let state = snapshot.glasses[id], state.id == id else {
+        throw GlassLayoutPreviewError.unknownTarget(id)
+      }
+      guard !state.isPositionLocked else {
+        throw GlassLayoutPlanningError.lockedTarget(id)
+      }
+      let current = state.placement
+      guard [current.x, current.y, current.width, current.height].allSatisfy(\.isFinite) else {
+        throw GlassLayoutPreviewError.invalidTargetState(id)
+      }
+      guard
+        [placement.x, placement.y, placement.width, placement.height].allSatisfy(\.isFinite),
+        placement.width >= GlassPlacement.minimumWidth,
+        placement.height >= GlassPlacement.minimumHeight,
+        placement.x >= display.x, placement.y >= display.y,
+        placement.x + placement.width <= display.x + display.width,
+        placement.y + placement.height <= display.y + display.height,
+        placement.displayHint == display.displayHint
+      else {
+        throw GlassLayoutPlanningError.insufficientSpace
+      }
+      before.append(state)
+      after.append(PlannedGlassLayout(id: id, placement: placement))
+    }
+    return GlassLayoutPreview(snapshot: snapshot, before: before, after: after)
+  }
+
   /// Builds a one-step inverse only while the original result is still current.
   /// Unrelated changes are not reversed. The application must authorize the inverse
   /// and perform the same commit and read-back checks as any other layout.
