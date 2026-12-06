@@ -92,7 +92,9 @@ public struct SchneeGlassWorkspaceView: View {
     )
     .toolbar {
       ToolbarItem(placement: .automatic) {
-        Picker(GlassLocalizedText.workspaceLayoutMode.resolve(locale: locale), selection: $layoutMode) {
+        Picker(
+          GlassLocalizedText.workspaceLayoutMode.resolve(locale: locale), selection: $layoutMode
+        ) {
           Text(GlassLocalizedText.workspaceLayoutList.resolve(locale: locale))
             .tag(WorkspaceViewLayoutMode.list)
           Text(GlassLocalizedText.workspaceLayoutTabs.resolve(locale: locale))
@@ -303,8 +305,9 @@ struct WorkspaceSurface: View {
   @ViewBuilder
   private func workspaceCards(_ entries: [GlassWorkspaceEntry]) -> some View {
     // Never hide cancellation or recovery controls behind a different tab.
-    let busy = isRestoring || isMutatingConfiguration || requiresConfigurationRecovery
-      || glasses.contains { $0.interactionState != .idle }
+    let hasActiveInteraction = glasses.contains { $0.interactionState != .idle }
+    let busy =
+      isRestoring || isMutatingConfiguration || requiresConfigurationRecovery || hasActiveInteraction
     let layout = WorkspaceViewLayout.resolve(
       mode: layoutMode, ids: entries.map(\.id), primary: primaryGlassID,
       secondary: secondaryGlassID, requiresList: busy)

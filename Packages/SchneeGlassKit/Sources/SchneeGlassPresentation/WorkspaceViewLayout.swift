@@ -22,8 +22,8 @@ struct WorkspaceViewLayout: Equatable {
     guard mode == .split else {
       return Self(mode: .tabs, primary: first, secondary: nil)
     }
-    let second = secondary.flatMap { ids.contains($0) && $0 != first ? $0 : nil }
-      ?? ids.first { $0 != first }
+    let preferred = secondary.flatMap { ids.contains($0) && $0 != first ? $0 : nil }
+    let second = preferred ?? ids.first { $0 != first }
     return Self(mode: second == nil ? .tabs : .split, primary: first, secondary: second)
   }
 }
