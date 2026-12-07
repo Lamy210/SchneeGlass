@@ -230,7 +230,12 @@
 "panelKeepOnTop" = "最前面に表示";
 "panelStopAllSpaces" = "すべての操作スペースでの表示を解除";
 "panelShowAllSpaces" = "すべての操作スペースに表示";
-"panelOpacity" = "不透明度 %@";
+"panelOpacity" = "背景の不透明度 %@";
+"panelBackgroundMaterial" = "背景マテリアル";
+"panelMaterialRegular" = "標準のすりガラス";
+"panelMaterialThin" = "透明感のあるすりガラス";
+"panelMaterialThick" = "濃いすりガラス";
+"panelMaterialSolid" = "単色背景";
 "panelCompactTiles" = "コンパクトなファイルタイル";
 "panelDisableCompactTiles" = "コンパクトなファイルタイルを無効化";
 "panelEnableCompactTiles" = "コンパクトなファイルタイルを有効化";
@@ -328,3 +333,43 @@
 "folderSelectionReconnectDetail" = "このGlassの元のフォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "folderSelectionRecoveryDetail" = "このGlassの元のコピー先フォルダを選んでください。再接続前にフォルダの永続的な同一性を確認します。";
 "settingsShortcutRecorder" = "すべてのGlassを表示・非表示にするグローバルショートカット";
+
+"panelMaterialAurora" = "オーロラグラデーション";
+"panelMaterialMidnight" = "ミッドナイトグラデーション";
+"panelMaterialRose" = "ローズグラデーション";
+"panelAppearanceStudio" = "外観スタジオ";
+"panelAppearancePreviewDetail" = "このGlassの背景をプレビューできます。保存で設定を反映し、キャンセルで保存済みの外観に戻します。";
+"panelAppearanceSave" = "外観を保存";
+"panelAppearanceConflict" = "Glassまたは設定が変更されたため、外観を保存できませんでした。";
+
+"menuArrangeGlasses" = "表示中のGlassを整列";
+"menuArrangeGrid" = "グリッド";
+"menuArrangeRow" = "横一列";
+"menuArrangeColumn" = "縦一列";
+"menuUndoLayout" = "直前の整列を取り消す";
+"menuLayoutConfirmation" = "メインディスプレイに表示されている次の個数のGlassに配置を適用しますか？";
+"menuLayoutApply" = "配置を適用";
+"menuLayoutUnavailable" = "配置を確認できませんでした。位置固定、空き領域、保存待ちの変更、画面構成を確認してください。保存済みの場合は現在の配置を確認してから再試行してください。";
+
+"panelOpenTerminal" = "フォルダをターミナルで開く";
+"panelOpenVSCode" = "フォルダをVS Codeで開く";
+"panelLaunchFailed" = "フォルダを開けませんでした";
+"panelLaunchFailedDetail" = "対象アプリのインストールとフォルダの接続状態を確認してください。Finderでフォルダを表示することもできます。";
+
+"menuCopyLayoutJSON" = "AI向け配置JSONをコピー";
+"menuImportLayoutJSON" = "クリップボードの配置JSONを確認";
+"menuImportLayoutDetail" = "各Glass IDと変更前後のグローバル論理座標（x、y、幅、高さ）を確認してください。意図した変更のみ適用してください。重なりが発生する場合があります。";
+
+"tileQuickLook" = "クイックルック";
+
+"panelChooseSessionWallpaper" = "画像壁紙を選択";
+"panelClearSessionWallpaper" = "画像壁紙を解除";
+"panelSessionWallpaperDetail" = "画像を確認してください。「終了まで使用」は一時反映、「外観を保存」は再起動後も復元します。キャンセルすると以前の背景に戻ります。";
+"panelUseSessionWallpaper" = "終了まで使用";
+"panelSessionWallpaperFailure" = "壁紙を利用できませんでした。画像形式・容量・Glassの状態・壁紙上限（使用4件／保存8件）を確認してください。";
+
+"projectHintsToggle" = "プロジェクト情報の表示切替";
+"projectHintsTitle" = "検出したプロジェクトの手掛かり";
+"projectHintsNone" = "読み込み済みの項目から手掛かりを検出できませんでした。";
+"projectHintsScope" = "読み込み済みのファイル名だけを参照しています。ファイル内容の読み取りやコマンド実行は行いません。";
+"projectHintsTruncated" = "フォルダの一部だけを表示しています。他の手掛かりが存在する可能性があります。";

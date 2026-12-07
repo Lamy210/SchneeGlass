@@ -1,8 +1,11 @@
 import AppKit
+import SchneeGlassApplication
 import SchneeGlassDomain
 import SchneeGlassMacOSAdapter
+import SchneeGlassPersistenceAdapter
 import SchneeGlassPresentation
 import SwiftUI
+import UniformTypeIdentifiers
 
 private struct DesktopGlassWindowControls: View {
   @Environment(\.locale) private var locale
@@ -10,6 +13,7 @@ private struct DesktopGlassWindowControls: View {
   let keepsOnTop: Bool
   let showsOnAllSpaces: Bool
   let opacityPreset: DesktopGlassOpacityPreset
+  let backgroundMaterial: GlassBackgroundMaterial
   let usesCompactFileTiles: Bool
   let fileSortPreference: DesktopGlassFileSortPreference
   let putsFoldersFirst: Bool
@@ -23,16 +27,34 @@ private struct DesktopGlassWindowControls: View {
   let onToggleKeepOnTop: @MainActor () -> Void
   let onToggleSpacesBehavior: @MainActor () -> Void
   let onSetOpacity: @MainActor (DesktopGlassOpacityPreset) -> Void
+  let onSetMaterial: @MainActor (GlassBackgroundMaterial) -> Void
+  let onEditAppearance: @MainActor () -> Void
+  let hasSessionWallpaper: Bool
+  let onChooseWallpaper: @MainActor () -> Void
+  let onClearWallpaper: @MainActor () -> Void
   let onToggleCompactFileTiles: @MainActor () -> Void
   let onSetFileSort: @MainActor (DesktopGlassFileSortPreference) -> Void
   let onToggleFoldersFirst: @MainActor () -> Void
   let onReconnect: @MainActor () -> Void
   let onRevealConnectedFolder: @MainActor () -> Void
+  let onLaunchFolder: @MainActor (FolderLaunchDestination) -> Void
   let onRename: @MainActor () -> Void
   let onSnap: @MainActor (DesktopGlassSnapPreset) -> Void
 
   private func text(_ key: SchneeGlassPanelText) -> String {
     key.resolve(locale: locale)
+  }
+
+  private func materialText(_ material: GlassBackgroundMaterial) -> SchneeGlassPanelText {
+    switch material {
+    case .regular: .materialRegular
+    case .thin: .materialThin
+    case .thick: .materialThick
+    case .solid: .materialSolid
+    case .auroraGradient: .materialAurora
+    case .midnightGradient: .materialMidnight
+    case .roseGradient: .materialRose
+    }
   }
 
   var body: some View {
@@ -53,6 +75,16 @@ private struct DesktopGlassWindowControls: View {
         if canRevealConnectedFolder {
           Button(action: onRevealConnectedFolder) {
             Label(text(.revealFolder), systemImage: "folder")
+          }
+          Button {
+            onLaunchFolder(.terminal)
+          } label: {
+            Label(text(.openTerminal), systemImage: "terminal")
+          }
+          Button {
+            onLaunchFolder(.visualStudioCode)
+          } label: {
+            Label(text(.openVSCode), systemImage: "chevron.left.forwardslash.chevron.right")
           }
         }
 
@@ -111,6 +143,33 @@ private struct DesktopGlassWindowControls: View {
             SchneeGlassPanelText.opacity(percentage: opacityPreset.percentageLabel, locale: locale),
             systemImage: "circle.lefthalf.filled"
           )
+        }
+
+        Menu {
+          ForEach(GlassBackgroundMaterial.allCases, id: \.self) { material in
+            Button {
+              onSetMaterial(material)
+            } label: {
+              Label(
+                text(materialText(material)),
+                systemImage: backgroundMaterial == material ? "checkmark" : "circle"
+              )
+            }
+          }
+        } label: {
+          Label(text(.backgroundMaterial), systemImage: "square.on.square")
+        }
+
+        Button(action: onEditAppearance) {
+          Label(text(.appearanceStudio), systemImage: "paintpalette")
+        }
+        Button(action: onChooseWallpaper) {
+          Label(text(.chooseSessionWallpaper), systemImage: "photo")
+        }
+        if hasSessionWallpaper {
+          Button(action: onClearWallpaper) {
+            Label(text(.clearSessionWallpaper), systemImage: "photo.badge.minus")
+          }
         }
 
         Button(action: onToggleCompactFileTiles) {
@@ -242,13 +301,27 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private var isPanelCreationSuppressed = false
   private var isTerminationFlushStarted = false
   private var isStopped = false
+  private var isApplyingLayout = false
+  private var layoutRevision: UInt64 = 0
+  private var topologyRevision: UInt64 = 0
+  private var lastAppliedLayout: GlassLayoutPreview?
+  private let wallpaperStore: WallpaperAssetStore?
+  private let wallpaperReader = SelectedWallpaperReader()
+  private var wallpaperRestoreTask: Task<Void, Never>?
+  private var attemptedWallpaperRestores: [GlassID: UUID] = [:]
+  private let wallpaperNormalizer = WallpaperImageNormalizer()
+  private var sessionWallpapers: [GlassID: NSImage] = [:]
+  private var draftWallpaper: (id: GlassID, image: NSImage)?
+  private var isImportingWallpaper = false
 
   init(
     model: SchneeGlassWorkspaceModel,
-    windowPreferences: DesktopGlassWindowPreferences = DesktopGlassWindowPreferences()
+    windowPreferences: DesktopGlassWindowPreferences = DesktopGlassWindowPreferences(),
+    wallpaperStore: WallpaperAssetStore? = nil
   ) {
     self.model = model
     self.windowPreferences = windowPreferences
+    self.wallpaperStore = wallpaperStore
     super.init()
     NotificationCenter.default.addObserver(
       self,
@@ -274,10 +347,12 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     let currentIDs = Set(model.glasses.map(\.id))
     windowPreferences.retainPreferences(onlyFor: currentIDs)
     visibilityState.retainGlasses(currentIDs)
+    sessionWallpapers = sessionWallpapers.filter { currentIDs.contains($0.key) }
+    attemptedWallpaperRestores = attemptedWallpaperRestores.filter { currentIDs.contains($0.key) }
   }
 
   func sync() {
-    guard !isStopped else {
+    guard !isStopped, !isApplyingLayout else {
       return
     }
 
@@ -303,6 +378,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         updatePanel(for: entry, placement: placement)
       }
     }
+    scheduleWallpaperRestore()
   }
 
   func showAll() {
@@ -376,6 +452,138 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
   }
 
+  /// Only visible, already-persisted Glasses wholly contained in the main display
+  /// participate. Never move an unrelated display or a hidden panel.
+  private func captureLayout() -> GlassLayoutSnapshot? {
+    guard !isStopped, !isApplyingLayout, model.canMutateConfiguration,
+      let screen = NSScreen.main ?? NSScreen.screens.first
+    else {
+      return nil
+    }
+    let frame = screen.visibleFrame
+    var states: [GlassID: GlassLayoutState] = [:]
+    for entry in model.glasses {
+      guard let panel = panels[entry.id]?.panel, panel.isVisible,
+        panel.screen == screen
+      else {
+        continue
+      }
+      guard !panel.inLiveResize, frame.contains(panel.frame),
+        let placement = entry.placement,
+        Self.framesApproximatelyEqual(panel.frame, Self.frame(for: placement)),
+        case .idle = entry.interactionState
+      else {
+        return nil
+      }
+      states[entry.id] = GlassLayoutState(
+        id: entry.id, placement: placement,
+        isPositionLocked: windowPreferences.isPositionLocked(for: entry.id))
+    }
+    return GlassLayoutSnapshot(
+      revision: layoutRevision,
+      topologyRevision: topologyRevision,
+      display: GlassLayoutDisplay(
+        x: frame.minX, y: frame.minY, width: frame.width, height: frame.height,
+        displayHint: screen.localizedName),
+      glasses: states
+    )
+  }
+
+  func copyableLayoutJSON() throws -> String {
+    guard let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    let inspection = try InspectGlassLayoutUseCase.execute(
+      snapshot: snapshot, grantedIDs: Set(snapshot.glasses.keys))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    return String(decoding: try encoder.encode(inspection), as: UTF8.self)
+  }
+
+  func prepareImportedLayout(data: Data) throws -> GlassLayoutPreview {
+    guard let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    return try ImportedGlassLayoutPlanning.preview(data: data, snapshot: snapshot)
+  }
+
+  func prepareArrangement(columns: Int?) throws -> GlassLayoutPreview {
+    guard let snapshot = captureLayout(), !snapshot.glasses.isEmpty else {
+      throw GlassLayoutPlanningError.invalidTargetCount
+    }
+    let ids = model.glasses.map(\.id).filter { snapshot.glasses[$0] != nil }
+    let count = ids.count
+    // nil = horizontal row, 0 = automatic grid, 1 = vertical column.
+    let requested = columns ?? count
+    let actual = requested == 0 ? Int(ceil(sqrt(Double(count)))) : requested
+    return try GlassLayoutPreview.grid(targetIDs: ids, snapshot: snapshot, columns: actual)
+  }
+
+  func prepareLayoutUndo() throws -> GlassLayoutPreview {
+    guard let previous = lastAppliedLayout, let snapshot = captureLayout() else {
+      throw GlassLayoutPreviewError.staleRevision
+    }
+    return try previous.inverse(snapshot: snapshot)
+  }
+
+  func applyLayout(_ preview: GlassLayoutPreview, isUndo: Bool) async -> Bool {
+    guard let snapshot = captureLayout() else {
+      return false
+    }
+    do {
+      try preview.revalidate(against: snapshot)
+    } catch {
+      return false
+    }
+
+    // Freeze only target panels while the existing configuration mutation gate
+    // owns the commit. Preserve their original interaction flags.
+    var frozen: [(DesktopGlassPanel, Bool, Bool)] = []
+    for state in preview.before {
+      guard let panel = panels[state.id]?.panel else {
+        return false
+      }
+      frozen.append((panel, panel.isMovable, panel.ignoresMouseEvents))
+    }
+    isApplyingLayout = true
+    for (panel, _, _) in frozen {
+      panels[panel.glassID]?.persistenceTask?.cancel()
+      panels[panel.glassID]?.persistenceTask = nil
+      panel.isMovable = false
+      panel.ignoresMouseEvents = true
+    }
+
+    let result = await model.commitGlassLayout(preview: preview, snapshot: snapshot)
+    for (panel, movable, ignored) in frozen {
+      panel.isMovable = movable
+      panel.ignoresMouseEvents = ignored
+    }
+    isApplyingLayout = false
+    guard result == .updated else {
+      lastAppliedLayout = nil
+      sync()
+      return false
+    }
+
+    layoutRevision &+= 1
+    sync()
+    // A display may disappear while saving. Persistence and AppKit are not one
+    // transaction. Report failure rather than claiming an exact on-screen result.
+    guard topologyRevision == snapshot.topologyRevision,
+      preview.after.allSatisfy({ target in
+        guard let panel = panels[target.id]?.panel else {
+          return false
+        }
+        return Self.framesApproximatelyEqual(panel.frame, Self.frame(for: target.placement))
+      })
+    else {
+      lastAppliedLayout = nil
+      return false
+    }
+    lastAppliedLayout = isUndo ? nil : preview
+    return true
+  }
+
   func resetPositionsOnMainDisplay() async -> DesktopGlassPositionResetResult {
     guard !isStopped else {
       return .failed
@@ -408,6 +616,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
     switch await model.resetGlassPositions(placements: planned) {
     case .updated:
+      lastAppliedLayout = nil
+      layoutRevision &+= 1
       sync()
       showAll()
       return .updated
@@ -495,6 +705,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
     isStopped = true
+    wallpaperRestoreTask?.cancel()
+    wallpaperRestoreTask = nil
+    sessionWallpapers.removeAll()
+    draftWallpaper = nil
     NotificationCenter.default.removeObserver(self)
     closeAll()
   }
@@ -507,6 +721,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
 
+    layoutRevision &+= 1
     let constrainedFrame = DesktopGlassDragConstraint.constrainedFrame(
       requestedFrame: panel.frame,
       visibleFrames: NSScreen.screens.map(\.visibleFrame),
@@ -528,6 +743,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     else {
       return
     }
+    layoutRevision &+= 1
     schedulePlacementPersistence(for: panel, delayNanoseconds: 150_000_000)
   }
 
@@ -541,6 +757,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
   @objc
   private func screenParametersDidChange(_ notification: Notification) {
+    topologyRevision &+= 1
     sync()
   }
 
@@ -612,7 +829,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       height: GlassPlacement.minimumHeight
     )
     panel.level = windowPreferences.keepsOnTop(entry.id) ? .floating : .normal
-    panel.alphaValue = CGFloat(windowPreferences.opacityPreset(for: entry.id).rawValue)
+    panel.alphaValue = 1
 
     panel.standardWindowButton(.closeButton)?.isHidden = true
     panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
@@ -636,6 +853,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       keepsOnTop: windowPreferences.keepsOnTop(glassID),
       showsOnAllSpaces: entry.showOnAllSpaces,
       opacityPreset: windowPreferences.opacityPreset(for: glassID),
+      backgroundMaterial: windowPreferences.backgroundMaterial(for: glassID),
       usesCompactFileTiles: windowPreferences.usesCompactFileTiles(for: glassID),
       fileSortPreference: windowPreferences.fileSortPreference(for: glassID),
       putsFoldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
@@ -646,7 +864,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         && model.canRevealConnectedFolder(glassID: glassID),
       canRename: model.canRenameGlass(glassID: glassID),
       canChangeSpacesBehavior: model.canChangeSpacesBehavior(glassID: glassID),
-      canSnap: !model.isMutatingConfiguration,
+      canSnap: !model.isMutatingConfiguration && !windowPreferences.isPositionLocked(for: glassID),
       onTogglePositionLock: { [weak self] in
         self?.togglePositionLock(for: glassID)
       },
@@ -669,6 +887,22 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       onSetOpacity: { [weak self] preset in
         self?.setOpacityPreset(preset, for: glassID)
       },
+      onSetMaterial: { [weak self] material in
+        self?.setBackgroundMaterial(material, for: glassID)
+      },
+      onEditAppearance: { [weak self] in
+        self?.promptForAppearance(glassID: glassID)
+      },
+      hasSessionWallpaper: sessionWallpapers[glassID] != nil
+        || windowPreferences.wallpaperAssetID(for: glassID) != nil,
+      onChooseWallpaper: { [weak self] in
+        Task { @MainActor in
+          await self?.chooseSessionWallpaper(glassID: glassID)
+        }
+      },
+      onClearWallpaper: { [weak self] in
+        self?.clearSessionWallpaper(glassID: glassID)
+      },
       onToggleCompactFileTiles: { [weak self] in
         self?.toggleCompactFileTiles(for: glassID)
       },
@@ -688,6 +922,25 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       },
       onRevealConnectedFolder: { [weak self] in
         self?.model.revealConnectedFolder(glassID: glassID)
+      },
+      onLaunchFolder: { [weak self] destination in
+        guard let self else {
+          return
+        }
+        Task { @MainActor in
+          let result = await self.model.launchConnectedFolder(
+            glassID: glassID, destination: destination)
+          guard result != .handedOff else {
+            return
+          }
+          let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+          let alert = NSAlert()
+          alert.alertStyle = .warning
+          alert.messageText = SchneeGlassPanelText.launchFailed.resolve(locale: locale)
+          alert.informativeText = SchneeGlassPanelText.launchFailedDetail.resolve(locale: locale)
+          alert.addButton(withTitle: "OK")
+          alert.runModal()
+        }
       },
       onRename: { [weak self] in
         self?.promptForRename(glassID: glassID)
@@ -709,7 +962,11 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     panel.windowControlsAccessoryController = controller
   }
 
-  private func desktopGlassView(for glassID: GlassID) -> SchneeGlassDesktopGlassView {
+  private func desktopGlassView(
+    for glassID: GlassID,
+    previewMaterial: GlassBackgroundMaterial? = nil,
+    previewOpacity: DesktopGlassOpacityPreset? = nil
+  ) -> SchneeGlassDesktopGlassView {
     SchneeGlassDesktopGlassView(
       model: model,
       glassID: glassID,
@@ -719,6 +976,9 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         for: windowPreferences.fileSortPreference(for: glassID)
       ),
       foldersFirst: windowPreferences.putsFoldersFirst(for: glassID),
+      backgroundMaterial: previewMaterial ?? windowPreferences.backgroundMaterial(for: glassID),
+      backgroundOpacity: (previewOpacity ?? windowPreferences.opacityPreset(for: glassID)).rawValue,
+      wallpaperImage: previewMaterial == nil ? displayedWallpaper(for: glassID) : nil,
       persistedDisplayMode: windowPreferences.usesListDisplay(for: glassID) ? .list : .grid,
       onDisplayModeChange: { [weak self] mode in
         self?.setFileDisplayMode(mode, for: glassID)
@@ -742,8 +1002,13 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     refreshDesktopGlassContent(for: panel)
   }
 
-  private func refreshDesktopGlassContent(for panel: DesktopGlassPanel) {
-    let rootView = desktopGlassView(for: panel.glassID)
+  private func refreshDesktopGlassContent(
+    for panel: DesktopGlassPanel,
+    previewMaterial: GlassBackgroundMaterial? = nil,
+    previewOpacity: DesktopGlassOpacityPreset? = nil
+  ) {
+    let rootView = desktopGlassView(
+      for: panel.glassID, previewMaterial: previewMaterial, previewOpacity: previewOpacity)
     if let hostingView = panel.contentView as? NSHostingView<SchneeGlassDesktopGlassView> {
       hostingView.rootView = rootView
     } else {
@@ -755,7 +1020,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     glassID: GlassID,
     preset: DesktopGlassSnapPreset
   ) {
-    guard !model.isMutatingConfiguration,
+    guard !isApplyingLayout, !model.isMutatingConfiguration,
+      !windowPreferences.isPositionLocked(for: glassID),
       let panel = panels[glassID]?.panel,
       let screen = panel.screen ?? NSScreen.main ?? NSScreen.screens.first
     else {
@@ -769,6 +1035,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     )
     panel.suppressPlacementPersistence = true
     panel.setFrame(snappedFrame, display: true)
+    layoutRevision &+= 1
     panel.suppressPlacementPersistence = false
     schedulePlacementPersistence(for: panel, delayNanoseconds: 0)
   }
@@ -810,6 +1077,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return
     }
 
+    guard !isApplyingLayout else {
+      return
+    }
+    layoutRevision &+= 1
     let isLocked = !windowPreferences.isPositionLocked(for: glassID)
     windowPreferences.setPositionLocked(isLocked, for: glassID)
     panel.isMovable = !isLocked
@@ -829,11 +1100,288 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
 
     windowPreferences.setOpacityPreset(preset, for: glassID)
-    panel.alphaValue = CGFloat(preset.rawValue)
+    refreshDesktopGlassContent(for: panel)
     guard let entry = model.glasses.first(where: { $0.id == glassID }) else {
       return
     }
     configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func setBackgroundMaterial(
+    _ material: GlassBackgroundMaterial,
+    for glassID: GlassID
+  ) {
+    guard let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID })
+    else {
+      return
+    }
+
+    guard !isImportingWallpaper else {
+      return
+    }
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
+    windowPreferences.setBackgroundMaterial(material, for: glassID)
+    refreshDesktopGlassContent(for: panel)
+    configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func scheduleWallpaperRestore() {
+    guard wallpaperRestoreTask == nil, !isImportingWallpaper, !isStopped,
+      !isTerminationFlushStarted, model.hasAuthoritativeConfigurationSnapshot,
+      let wallpaperStore
+    else {
+      return
+    }
+    let pending = windowPreferences.wallpaperAssetIDs().filter { id, asset in
+      panels[id] != nil && sessionWallpapers[id] == nil && attemptedWallpaperRestores[id] != asset
+    }
+    guard !pending.isEmpty else {
+      return
+    }
+    wallpaperRestoreTask = Task { @MainActor [weak self] in
+      guard let self else {
+        return
+      }
+      defer { self.wallpaperRestoreTask = nil }
+      for (id, asset) in pending {
+        guard !Task.isCancelled, !self.isStopped, !self.isTerminationFlushStarted,
+          let panel = self.panels[id]?.panel,
+          self.windowPreferences.wallpaperAssetID(for: id) == asset
+        else {
+          continue
+        }
+        self.attemptedWallpaperRestores[id] = asset
+        do {
+          guard let data = try await wallpaperStore.load(id: asset) else {
+            continue
+          }
+          let normalized = try await self.wallpaperNormalizer.restorePNG(data)
+          guard !Task.isCancelled, !self.isStopped, !self.isTerminationFlushStarted,
+            self.panels[id]?.panel === panel,
+            self.windowPreferences.wallpaperAssetID(for: id) == asset,
+            self.sessionWallpapers[id] == nil,
+            let image = NSImage(data: normalized.pngData),
+            let entry = self.model.glasses.first(where: { $0.id == id })
+          else {
+            continue
+          }
+          self.sessionWallpapers[id] = image
+          self.refreshDesktopGlassContent(for: panel)
+          self.configureWindowControlsAccessory(for: panel, entry: entry)
+        } catch {
+          // Keep the material fallback and saved reference; never log image bytes or paths.
+          continue
+        }
+      }
+    }
+  }
+
+  private func displayedWallpaper(for id: GlassID) -> NSImage? {
+    if let draftWallpaper, draftWallpaper.id == id {
+      return draftWallpaper.image
+    }
+    return sessionWallpapers[id]
+  }
+
+  private func clearSessionWallpaper(glassID: GlassID) {
+    guard !isImportingWallpaper, let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID })
+    else {
+      return
+    }
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
+    refreshDesktopGlassContent(for: panel)
+    configureWindowControlsAccessory(for: panel, entry: entry)
+  }
+
+  private func chooseSessionWallpaper(glassID: GlassID) async {
+    guard !isImportingWallpaper, wallpaperRestoreTask == nil,
+      !isStopped, !isTerminationFlushStarted,
+      model.canMutateConfiguration,
+      let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState
+    else {
+      return
+    }
+    let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    // Temporary preview limit; no automatic eviction of existing selections.
+    let activeIDs = Set(sessionWallpapers.keys).union(windowPreferences.wallpaperAssetIDs().keys)
+    guard
+      activeIDs.contains(glassID)
+        || activeIDs.count < DesktopGlassWindowPreferences.maximumWallpaperReferences
+    else {
+      showWallpaperFailure(locale: locale)
+      return
+    }
+    isImportingWallpaper = true
+    defer {
+      draftWallpaper = nil
+      isImportingWallpaper = false
+      if panels[glassID]?.panel === panel {
+        refreshDesktopGlassContent(for: panel)
+        if let current = model.glasses.first(where: { $0.id == glassID }) {
+          configureWindowControlsAccessory(for: panel, entry: current)
+        }
+      }
+    }
+
+    let picker = NSOpenPanel()
+    picker.canChooseFiles = true
+    picker.canChooseDirectories = false
+    picker.allowsMultipleSelection = false
+    picker.resolvesAliases = false
+    picker.allowedContentTypes = [.png, .jpeg]
+    guard picker.runModal() == .OK, let url = picker.url else {
+      return
+    }
+    let material = windowPreferences.backgroundMaterial(for: glassID)
+    let opacity = windowPreferences.opacityPreset(for: glassID)
+    let originalAsset = windowPreferences.wallpaperAssetID(for: glassID)
+    do {
+      let bytes = try await wallpaperReader.read(url)
+      let normalized = try await wallpaperNormalizer.normalize(bytes)
+      guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+        panels[glassID]?.panel === panel,
+        let current = model.glasses.first(where: { $0.id == glassID }),
+        case .idle = current.interactionState,
+        windowPreferences.backgroundMaterial(for: glassID) == material,
+        windowPreferences.opacityPreset(for: glassID) == opacity,
+        let image = NSImage(data: normalized.pngData)
+      else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      draftWallpaper = (glassID, image)
+      refreshDesktopGlassContent(for: panel)
+      let confirmation = NSAlert()
+      confirmation.messageText = SchneeGlassPanelText.chooseSessionWallpaper.resolve(locale: locale)
+      confirmation.informativeText =
+        SchneeGlassPanelText.sessionWallpaperDetail.resolve(locale: locale)
+      confirmation.addButton(
+        withTitle: SchneeGlassPanelText.useSessionWallpaper.resolve(locale: locale))
+      confirmation.addButton(withTitle: SchneeGlassPanelText.cancel.resolve(locale: locale))
+      if wallpaperStore != nil {
+        confirmation.addButton(
+          withTitle: SchneeGlassPanelText.appearanceSave.resolve(locale: locale))
+      }
+      let decision = confirmation.runModal()
+      guard decision == .alertFirstButtonReturn || decision == .alertThirdButtonReturn else {
+        return
+      }
+      guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+        panels[glassID]?.panel === panel,
+        let latest = model.glasses.first(where: { $0.id == glassID }),
+        case .idle = latest.interactionState,
+        windowPreferences.backgroundMaterial(for: glassID) == material,
+        windowPreferences.opacityPreset(for: glassID) == opacity
+      else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      guard windowPreferences.wallpaperAssetID(for: glassID) == originalAsset else {
+        showWallpaperFailure(locale: locale)
+        return
+      }
+      if decision == .alertThirdButtonReturn, let wallpaperStore {
+        let asset = try await wallpaperStore.insertOrReuse(normalizedPNG: normalized.pngData)
+        guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+          panels[glassID]?.panel === panel,
+          let latest = model.glasses.first(where: { $0.id == glassID }),
+          case .idle = latest.interactionState,
+          windowPreferences.backgroundMaterial(for: glassID) == material,
+          windowPreferences.opacityPreset(for: glassID) == opacity,
+          windowPreferences.wallpaperAssetID(for: glassID) == originalAsset,
+          windowPreferences.setWallpaperAssetID(asset, for: glassID)
+        else {
+          // An immutable orphan may remain. Keep the prior reference.
+          showWallpaperFailure(locale: locale)
+          return
+        }
+      }
+      sessionWallpapers[glassID] = image
+    } catch is CancellationError {
+      return
+    } catch {
+      showWallpaperFailure(locale: locale)
+    }
+  }
+
+  private func showWallpaperFailure(locale: Locale) {
+    let alert = NSAlert()
+    alert.alertStyle = .warning
+    alert.messageText = SchneeGlassPanelText.sessionWallpaperFailure.resolve(locale: locale)
+    alert.addButton(withTitle: "OK")
+    alert.runModal()
+  }
+
+  private func promptForAppearance(glassID: GlassID) {
+    guard !isImportingWallpaper, !isStopped, !isTerminationFlushStarted,
+      model.canMutateConfiguration,
+      let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState
+    else {
+      return
+    }
+
+    let material = windowPreferences.backgroundMaterial(for: glassID)
+    let opacity = windowPreferences.opacityPreset(for: glassID)
+    let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    let editor = DesktopGlassAppearanceEditor(
+      material: material, opacity: opacity, locale: locale
+    ) {
+      [weak self, weak panel] selectedMaterial, selectedOpacity in
+      guard let self, let panel, self.panels[glassID]?.panel === panel else {
+        return
+      }
+      self.refreshDesktopGlassContent(
+        for: panel, previewMaterial: selectedMaterial, previewOpacity: selectedOpacity)
+    }
+
+    let alert = NSAlert()
+    alert.messageText = SchneeGlassPanelText.appearanceStudio.resolve(locale: locale)
+    alert.informativeText = SchneeGlassPanelText.appearancePreviewDetail.resolve(locale: locale)
+    alert.accessoryView = editor.content
+    alert.addButton(withTitle: SchneeGlassPanelText.appearanceSave.resolve(locale: locale))
+    alert.addButton(withTitle: SchneeGlassPanelText.cancel.resolve(locale: locale))
+    let result = alert.runModal()
+
+    guard panels[glassID]?.panel === panel else {
+      return
+    }
+    // Always restore the committed appearance on Cancel or a changed target.
+    defer {
+      refreshDesktopGlassContent(for: panel)
+      if let current = model.glasses.first(where: { $0.id == glassID }) {
+        configureWindowControlsAccessory(for: panel, entry: current)
+      }
+    }
+    guard result == .alertFirstButtonReturn else {
+      return
+    }
+    guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
+      let current = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = current.interactionState,
+      windowPreferences.backgroundMaterial(for: glassID) == material,
+      windowPreferences.opacityPreset(for: glassID) == opacity
+    else {
+      let failure = NSAlert()
+      failure.alertStyle = .warning
+      failure.messageText = SchneeGlassPanelText.appearanceConflict.resolve(locale: locale)
+      failure.addButton(withTitle: "OK")
+      failure.runModal()
+      return
+    }
+
+    let selection = editor.selection
+    sessionWallpapers[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
+    windowPreferences.setBackgroundMaterial(selection.material, for: glassID)
+    windowPreferences.setOpacityPreset(selection.opacity, for: glassID)
   }
 
   private func toggleCompactFileTiles(for glassID: GlassID) {
@@ -902,6 +1450,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     windowPreferences.removePositionLock(for: glassID)
     windowPreferences.removeKeepOnTop(for: glassID)
     windowPreferences.removeOpacityPreset(for: glassID)
+    windowPreferences.removeBackgroundMaterial(for: glassID)
+    sessionWallpapers[glassID] = nil
+    attemptedWallpaperRestores[glassID] = nil
+    windowPreferences.setWallpaperAssetID(nil, for: glassID)
     windowPreferences.removeCompactFileTiles(for: glassID)
     windowPreferences.removeFileSortPreference(for: glassID)
     windowPreferences.removeFoldersFirst(for: glassID)
@@ -1019,5 +1571,64 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
   private static func framesApproximatelyEqual(_ lhs: NSRect, _ rhs: NSRect) -> Bool {
     abs(lhs.origin.x - rhs.origin.x) < 0.5 && abs(lhs.origin.y - rhs.origin.y) < 0.5
       && abs(lhs.width - rhs.width) < 0.5 && abs(lhs.height - rhs.height) < 0.5
+  }
+}
+
+@MainActor
+private final class DesktopGlassAppearanceEditor: NSObject {
+  private let materialPicker = NSPopUpButton()
+  private let opacityPicker = NSPopUpButton()
+  private let preview: @MainActor (GlassBackgroundMaterial, DesktopGlassOpacityPreset) -> Void
+  let content = NSStackView()
+
+  var selection: (material: GlassBackgroundMaterial, opacity: DesktopGlassOpacityPreset) {
+    let materials = GlassBackgroundMaterial.allCases
+    let opacities = DesktopGlassOpacityPreset.allCases
+    let materialIndex = materialPicker.indexOfSelectedItem
+    let opacityIndex = opacityPicker.indexOfSelectedItem
+    let material = materials.indices.contains(materialIndex) ? materials[materialIndex] : .regular
+    let opacity = opacities.indices.contains(opacityIndex) ? opacities[opacityIndex] : .full
+    return (material, opacity)
+  }
+
+  init(
+    material: GlassBackgroundMaterial,
+    opacity: DesktopGlassOpacityPreset,
+    locale: Locale,
+    preview: @escaping @MainActor (GlassBackgroundMaterial, DesktopGlassOpacityPreset) -> Void
+  ) {
+    self.preview = preview
+    super.init()
+    let labels: [SchneeGlassPanelText] = [
+      .materialRegular, .materialThin, .materialThick, .materialSolid,
+      .materialAurora, .materialMidnight, .materialRose,
+    ]
+    materialPicker.addItems(withTitles: labels.map { $0.resolve(locale: locale) })
+    opacityPicker.addItems(withTitles: DesktopGlassOpacityPreset.allCases.map(\.percentageLabel))
+    materialPicker.selectItem(at: GlassBackgroundMaterial.allCases.firstIndex(of: material) ?? 0)
+    opacityPicker.selectItem(at: DesktopGlassOpacityPreset.allCases.firstIndex(of: opacity) ?? 0)
+    materialPicker.setAccessibilityLabel(
+      SchneeGlassPanelText.backgroundMaterial.resolve(locale: locale))
+    opacityPicker.setAccessibilityLabel(
+      SchneeGlassPanelText.opacity(percentage: "", locale: locale))
+    for picker in [materialPicker, opacityPicker] {
+      picker.target = self
+      picker.action = #selector(selectionChanged(_:))
+    }
+    content.orientation = .vertical
+    content.alignment = .leading
+    content.spacing = 8
+    content.addArrangedSubview(
+      NSTextField(labelWithString: SchneeGlassPanelText.backgroundMaterial.resolve(locale: locale)))
+    content.addArrangedSubview(materialPicker)
+    content.addArrangedSubview(
+      NSTextField(labelWithString: SchneeGlassPanelText.opacity(percentage: "", locale: locale)))
+    content.addArrangedSubview(opacityPicker)
+    content.frame = NSRect(x: 0, y: 0, width: 320, height: 112)
+  }
+
+  @objc private func selectionChanged(_ sender: NSPopUpButton) {
+    let value = selection
+    preview(value.material, value.opacity)
   }
 }

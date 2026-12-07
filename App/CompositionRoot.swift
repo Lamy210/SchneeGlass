@@ -9,17 +9,20 @@ import SchneeGlassPresentation
 final class SchneeGlassCompositionRoot {
   let workspaceModel: SchneeGlassWorkspaceModel
   let pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel
+  let wallpaperStore: WallpaperAssetStore
 
   private let processInstanceLock: ApplicationProcessLock
 
   private init(
     processInstanceLock: ApplicationProcessLock,
     workspaceModel: SchneeGlassWorkspaceModel,
-    pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel
+    pendingCopyRecoveryModel: PendingCopyRecoveryCenterModel,
+    wallpaperStore: WallpaperAssetStore
   ) {
     self.processInstanceLock = processInstanceLock
     self.workspaceModel = workspaceModel
     self.pendingCopyRecoveryModel = pendingCopyRecoveryModel
+    self.wallpaperStore = wallpaperStore
   }
 
   static func make() throws -> SchneeGlassCompositionRoot {
@@ -132,7 +135,8 @@ final class SchneeGlassCompositionRoot {
       actor: fileActor
     )
     let folderActionUseCase = WorkspaceFolderActionUseCase(
-      actor: fileActor
+      actor: fileActor,
+      launcher: NSWorkspaceFolderLaunchAdapter()
     )
 
     let runtimeSessionFactory = GlassRuntimeSessionFactory(
@@ -155,7 +159,8 @@ final class SchneeGlassCompositionRoot {
       configurationRecoveryUseCase: configurationRecoveryUseCase,
       fileActionUseCase: fileActionUseCase,
       folderActionUseCase: folderActionUseCase,
-      runtimeSessionFactory: runtimeSessionFactory
+      runtimeSessionFactory: runtimeSessionFactory,
+      commitGlassLayoutUseCase: CommitGlassLayoutUseCase(configurationStore: configurationStore)
     )
 
     let recoveryInspector = PendingCopyRecoveryInspector()
@@ -197,7 +202,8 @@ final class SchneeGlassCompositionRoot {
     return SchneeGlassCompositionRoot(
       processInstanceLock: processInstanceLock,
       workspaceModel: workspaceModel,
-      pendingCopyRecoveryModel: pendingCopyRecoveryModel
+      pendingCopyRecoveryModel: pendingCopyRecoveryModel,
+      wallpaperStore: WallpaperAssetStore(applicationSupportRoot: baseDirectory)
     )
   }
 }

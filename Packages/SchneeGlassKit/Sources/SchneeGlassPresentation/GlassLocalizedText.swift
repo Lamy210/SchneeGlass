@@ -48,6 +48,11 @@ enum GlassLocalizedText: String, CaseIterable {
   case noMatchingGlasses
   case noMatchingGlassesDetail
   case workspaceSearchCount
+  case projectHintsToggle
+  case projectHintsTitle
+  case projectHintsNone
+  case projectHintsScope
+  case projectHintsTruncated
   case hideFileFilter
   case filterFiles
   case showAsList
@@ -219,6 +224,17 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuShowGlass
   case menuHideGlass
   case menuResetPositions
+  case menuArrangeGlasses
+  case menuArrangeGrid
+  case menuArrangeRow
+  case menuArrangeColumn
+  case menuUndoLayout
+  case menuLayoutConfirmation
+  case menuLayoutApply
+  case menuLayoutUnavailable
+  case menuCopyLayoutJSON
+  case menuImportLayoutJSON
+  case menuImportLayoutDetail
   case menuSettings
   case menuQuit
   case menuStartupFailed
@@ -231,12 +247,33 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuResetFailed
   case menuResetFailureTitle
   case panelUnlockPosition
+  case panelOpenTerminal
+  case panelOpenVSCode
+  case panelLaunchFailed
+  case panelLaunchFailedDetail
   case panelLockPosition
   case panelStopKeepOnTop
   case panelKeepOnTop
   case panelStopAllSpaces
   case panelShowAllSpaces
   case panelOpacity
+  case panelBackgroundMaterial
+  case panelMaterialRegular
+  case panelMaterialThin
+  case panelMaterialThick
+  case panelMaterialSolid
+  case panelChooseSessionWallpaper
+  case panelClearSessionWallpaper
+  case panelSessionWallpaperDetail
+  case panelUseSessionWallpaper
+  case panelSessionWallpaperFailure
+  case panelMaterialAurora
+  case panelMaterialMidnight
+  case panelMaterialRose
+  case panelAppearanceStudio
+  case panelAppearancePreviewDetail
+  case panelAppearanceSave
+  case panelAppearanceConflict
   case panelCompactTiles
   case panelDisableCompactTiles
   case panelEnableCompactTiles
@@ -257,6 +294,7 @@ enum GlassLocalizedText: String, CaseIterable {
   case panelReconnectFolder
   case tileOpen
   case tileReveal
+  case tileQuickLook
   case tileOpenHint
   case tileFolder
   case tilePackage
@@ -531,6 +569,17 @@ public enum SchneeGlassCopyRecoveryText: CaseIterable {
 
 /// App-host commands and position-reset notifications.
 public enum SchneeGlassMenuText: CaseIterable {
+  case copyLayoutJSON
+  case importLayoutJSON
+  case importLayoutDetail
+  case arrangeGlasses
+  case arrangeGrid
+  case arrangeRow
+  case arrangeColumn
+  case undoLayout
+  case layoutConfirmation
+  case layoutApply
+  case layoutUnavailable
   case glasses
   case addGlass
   case showAll
@@ -569,6 +618,28 @@ public enum SchneeGlassMenuText: CaseIterable {
       key = .menuHideGlass
     case .resetPositions:
       key = .menuResetPositions
+    case .arrangeGlasses:
+      key = .menuArrangeGlasses
+    case .arrangeGrid:
+      key = .menuArrangeGrid
+    case .arrangeRow:
+      key = .menuArrangeRow
+    case .arrangeColumn:
+      key = .menuArrangeColumn
+    case .undoLayout:
+      key = .menuUndoLayout
+    case .layoutConfirmation:
+      key = .menuLayoutConfirmation
+    case .layoutApply:
+      key = .menuLayoutApply
+    case .layoutUnavailable:
+      key = .menuLayoutUnavailable
+    case .copyLayoutJSON:
+      key = .menuCopyLayoutJSON
+    case .importLayoutJSON:
+      key = .menuImportLayoutJSON
+    case .importLayoutDetail:
+      key = .menuImportLayoutDetail
     case .settings:
       key = .menuSettings
     case .quit:
@@ -602,6 +673,27 @@ public enum SchneeGlassMenuText: CaseIterable {
 
 /// Desktop panel window controls and rename confirmation.
 public enum SchneeGlassPanelText: CaseIterable {
+  case chooseSessionWallpaper
+  case clearSessionWallpaper
+  case sessionWallpaperDetail
+  case useSessionWallpaper
+  case sessionWallpaperFailure
+  case openTerminal
+  case openVSCode
+  case launchFailed
+  case launchFailedDetail
+  case materialAurora
+  case materialMidnight
+  case materialRose
+  case appearanceStudio
+  case appearancePreviewDetail
+  case appearanceSave
+  case appearanceConflict
+  case backgroundMaterial
+  case materialRegular
+  case materialThin
+  case materialThick
+  case materialSolid
   case unlockPosition
   case lockPosition
   case stopKeepOnTop
@@ -639,6 +731,14 @@ public enum SchneeGlassPanelText: CaseIterable {
     switch self {
     case .unlockPosition:
       key = .panelUnlockPosition
+    case .openTerminal:
+      key = .panelOpenTerminal
+    case .openVSCode:
+      key = .panelOpenVSCode
+    case .launchFailed:
+      key = .panelLaunchFailed
+    case .launchFailedDetail:
+      key = .panelLaunchFailedDetail
     case .lockPosition:
       key = .panelLockPosition
     case .stopKeepOnTop:
@@ -649,6 +749,40 @@ public enum SchneeGlassPanelText: CaseIterable {
       key = .panelStopAllSpaces
     case .showAllSpaces:
       key = .panelShowAllSpaces
+    case .backgroundMaterial:
+      key = .panelBackgroundMaterial
+    case .materialRegular:
+      key = .panelMaterialRegular
+    case .materialThin:
+      key = .panelMaterialThin
+    case .materialThick:
+      key = .panelMaterialThick
+    case .materialSolid:
+      key = .panelMaterialSolid
+    case .chooseSessionWallpaper:
+      key = .panelChooseSessionWallpaper
+    case .clearSessionWallpaper:
+      key = .panelClearSessionWallpaper
+    case .sessionWallpaperDetail:
+      key = .panelSessionWallpaperDetail
+    case .useSessionWallpaper:
+      key = .panelUseSessionWallpaper
+    case .sessionWallpaperFailure:
+      key = .panelSessionWallpaperFailure
+    case .materialAurora:
+      key = .panelMaterialAurora
+    case .materialMidnight:
+      key = .panelMaterialMidnight
+    case .materialRose:
+      key = .panelMaterialRose
+    case .appearanceStudio:
+      key = .panelAppearanceStudio
+    case .appearancePreviewDetail:
+      key = .panelAppearancePreviewDetail
+    case .appearanceSave:
+      key = .panelAppearanceSave
+    case .appearanceConflict:
+      key = .panelAppearanceConflict
     case .compactTiles:
       key = .panelCompactTiles
     case .disableCompactTiles:

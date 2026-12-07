@@ -20,7 +20,8 @@ let package = Package(
         "SchneeGlassPersistenceAdapter",
         "SchneeGlassMacOSAdapter",
       ]
-    )
+    ),
+    .executable(name: "schneeglassctl", targets: ["SchneeGlassCLI"]),
   ],
   dependencies: [
     .package(
@@ -34,6 +35,7 @@ let package = Package(
   ],
   targets: [
     .target(name: "SchneeGlassDomain"),
+    .executableTarget(name: "SchneeGlassCLI", dependencies: ["SchneeGlassApplication"]),
     .target(
       name: "FileDomain",
       dependencies: ["SchneeGlassDomain"]
