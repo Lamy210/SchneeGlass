@@ -62,3 +62,20 @@ func wallpaperNormalizerRejectsInvalidAndOversizedBytes() async {
     try await normalizer.normalize(Data("not an image".utf8))
   }
 }
+
+@Test
+func wallpaperRestoreAcceptsNormalizedPNGAndRejectsOtherOrOversizedImages() async throws {
+  let normalizer = WallpaperImageNormalizer()
+  let source = try wallpaperFixture(width: 64, height: 32, type: .jpeg)
+  let normalized = try await normalizer.normalize(source)
+  let restored = try await normalizer.restorePNG(normalized.pngData)
+  #expect(restored.width == 64)
+  #expect(restored.height == 32)
+  await #expect(throws: WallpaperImageError.unsupportedFormat) {
+    try await normalizer.restorePNG(source)
+  }
+  let oversized = try wallpaperFixture(width: 2049, height: 1)
+  await #expect(throws: WallpaperImageError.invalidDimensions) {
+    try await normalizer.restorePNG(oversized)
+  }
+}

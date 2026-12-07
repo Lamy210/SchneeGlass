@@ -14,6 +14,7 @@ struct GlassInteractiveFileTile: View {
   var displayMode: GlassFileDisplayMode = .grid
   var isSelected = false
   var onSelect: (() -> Void)? = nil
+  var onPreview: (() -> Void)? = nil
 
   var body: some View {
     let presentation = GlassItemPresentation.make(for: item, locale: locale)
@@ -37,12 +38,21 @@ struct GlassInteractiveFileTile: View {
         Button(GlassLocalizedText.tileOpen.resolve(locale: locale)) {
           onOpen(item)
         }
+        if let onPreview {
+          Button(GlassLocalizedText.tileQuickLook.resolve(locale: locale), action: onPreview)
+        }
         Button(GlassLocalizedText.tileReveal.resolve(locale: locale)) {
           onReveal(item)
         }
       }
       .focusable(interactions: .activate)
       .onKeyPress(keys: [.return, .space], phases: [.down, .repeat]) { press in
+        if press.key == .space, press.modifiers.isEmpty, let onPreview {
+          if press.phase == .down {
+            onPreview()
+          }
+          return .handled
+        }
         switch GlassFileTileKeyPolicy.action(
           key: press.key, phase: press.phase, modifiers: press.modifiers
         ) {

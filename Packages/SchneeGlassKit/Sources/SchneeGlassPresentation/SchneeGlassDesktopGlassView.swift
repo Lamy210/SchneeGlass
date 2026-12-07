@@ -13,6 +13,7 @@ public struct SchneeGlassDesktopGlassView: View {
   private let foldersFirst: Bool
   private let backgroundMaterial: GlassBackgroundMaterial
   private let backgroundOpacity: Double
+  private let wallpaperImage: NSImage?
   private let persistedDisplayMode: GlassFileDisplayMode?
   private let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
 
@@ -24,6 +25,7 @@ public struct SchneeGlassDesktopGlassView: View {
     foldersFirst: Bool = false,
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
+    wallpaperImage: NSImage? = nil,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil
   ) {
@@ -34,6 +36,7 @@ public struct SchneeGlassDesktopGlassView: View {
     self.foldersFirst = foldersFirst
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
+    self.wallpaperImage = wallpaperImage
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
   }
@@ -48,6 +51,7 @@ public struct SchneeGlassDesktopGlassView: View {
           foldersFirst: foldersFirst,
           backgroundMaterial: backgroundMaterial,
           backgroundOpacity: backgroundOpacity,
+          wallpaperImage: wallpaperImage,
           persistedDisplayMode: persistedDisplayMode,
           onDisplayModeChange: onDisplayModeChange,
           canChangeDisplayMode: model.hasAuthoritativeConfigurationSnapshot
@@ -113,6 +117,7 @@ struct DesktopGlassSurface: View {
   let foldersFirst: Bool
   let backgroundMaterial: GlassBackgroundMaterial
   let backgroundOpacity: Double
+  let wallpaperImage: NSImage?
   let persistedDisplayMode: GlassFileDisplayMode?
   let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
   let canChangeDisplayMode: Bool
@@ -151,6 +156,7 @@ struct DesktopGlassSurface: View {
     foldersFirst: Bool = false,
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
+    wallpaperImage: NSImage? = nil,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil,
     canChangeDisplayMode: Bool = true,
@@ -173,6 +179,7 @@ struct DesktopGlassSurface: View {
     self.foldersFirst = foldersFirst
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
+    self.wallpaperImage = wallpaperImage
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
     self.canChangeDisplayMode = canChangeDisplayMode
@@ -207,6 +214,7 @@ struct DesktopGlassSurface: View {
     .modifier(
       DesktopGlassBackgroundModifier(
         material: backgroundMaterial,
+        wallpaperImage: wallpaperImage,
         opacity: effectiveBackgroundOpacity,
         reduceTransparency: reduceTransparency
       )
@@ -486,6 +494,7 @@ struct DesktopGlassSurface: View {
         foldersFirst: foldersFirst,
         filterQuery: fileFilter.effectiveQuery,
         kindFilter: fileFilter.effectiveKind,
+        allowsPreview: entry.interactionState == .idle,
         onOpen: onOpen,
         onReveal: onReveal
       )
@@ -645,6 +654,7 @@ struct DesktopGlassSurface: View {
 private struct DesktopFileContent: View {
   @Environment(\.locale) private var locale
   @State private var selection = DesktopGlassSelection()
+  @State private var previewItem: GlassItem?
   let snapshot: FolderSnapshot
   let displayMode: GlassFileDisplayMode
   let density: DesktopGlassFileGridDensity
@@ -652,6 +662,7 @@ private struct DesktopFileContent: View {
   let foldersFirst: Bool
   let filterQuery: String
   let kindFilter: DesktopGlassFileKindFilter
+  let allowsPreview: Bool
   let onOpen: (GlassItem) -> Void
   let onReveal: (GlassItem) -> Void
 
@@ -682,9 +693,25 @@ private struct DesktopFileContent: View {
     }
     .onChange(of: items.map(\.id)) { _, ids in
       selection.retain(ids)
+      if let previewItem, !ids.contains(previewItem.id) {
+        self.previewItem = nil
+      }
     }
     .onChange(of: snapshot.folderIdentity) { _, _ in
       selection.clear()
+      previewItem = nil
+    }
+    .onChange(of: snapshot.generation) { _, _ in
+      previewItem = nil
+    }
+    .onChange(of: allowsPreview) { _, allowed in
+      if !allowed {
+        previewItem = nil
+      }
+    }
+    .sheet(item: $previewItem) { item in
+      DesktopQuickLookView(url: item.url)
+        .frame(minWidth: 360, minHeight: 240)
     }
     .onKeyPress(.escape) {
       guard !selection.selected.isEmpty else {
@@ -735,6 +762,18 @@ private struct DesktopFileContent: View {
       }
     }
   }
+  private func previewAction(for item: GlassItem, items: [GlassItem]) -> (() -> Void)? {
+    guard allowsPreview,
+      DesktopQuickLookPolicy.allows(item, in: snapshot),
+      items.contains(item)
+    else {
+      return nil
+    }
+    return {
+      previewItem = item
+    }
+  }
+
   private func selectableTile(_ item: GlassItem, items: [GlassItem]) -> some View {
     GlassInteractiveFileTile(
       item: item, onOpen: onOpen, onReveal: onReveal, displayMode: displayMode,
@@ -744,7 +783,8 @@ private struct DesktopFileContent: View {
         selection.select(
           item.id, visible: items.map(\.id),
           extending: modifiers.contains(.shift), toggling: modifiers.contains(.command))
-      }
+      },
+      onPreview: previewAction(for: item, items: items)
     )
   }
 }
@@ -752,6 +792,7 @@ private struct DesktopFileContent: View {
 private struct DesktopGlassBackgroundModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   let material: GlassBackgroundMaterial
+  let wallpaperImage: NSImage?
   let opacity: Double
   let reduceTransparency: Bool
 
@@ -787,7 +828,20 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
 
   @ViewBuilder
   func body(content: Content) -> some View {
-    if material == .regular && opacity == 1 {
+    if let wallpaperImage, !reduceTransparency {
+      content.background {
+        GeometryReader { geometry in
+          Image(nsImage: wallpaperImage)
+            .resizable()
+            .scaledToFill()
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+            .overlay((colorScheme == .dark ? Color.black : Color.white).opacity(0.55))
+            .opacity(opacity)
+            .accessibilityHidden(true)
+        }
+      }
+    } else if material == .regular && opacity == 1 {
       // Preserve the original native background overload for the default preset.
       // Native Material itself respects the system transparency preference.
       content.background(.regularMaterial)
