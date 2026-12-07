@@ -73,6 +73,15 @@ public actor SelectedWallpaperReader {
     guard !result.isEmpty else {
       throw SelectedWallpaperReadError.sizeLimit
     }
+    // Detect observed size drift, not concurrent same-size content changes.
+    var finalMetadata = stat()
+    guard fstat(descriptor, &finalMetadata) == 0,
+      finalMetadata.st_size == metadata.st_size,
+      Int64(result.count) == metadata.st_size
+    else {
+      throw SelectedWallpaperReadError.readFailed
+    }
+    try Task.checkCancellation()
     return result
   }
 }
