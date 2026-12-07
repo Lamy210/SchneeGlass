@@ -369,3 +369,9 @@
 "panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";
 
 "tileShowThumbnail" = "Generate thumbnail";
+
+"projectHintsToggle" = "Toggle project hints";
+"projectHintsTitle" = "Detected project markers";
+"projectHintsNone" = "No recognized markers among loaded items.";
+"projectHintsScope" = "Based on loaded filenames only. No files were read or commands executed.";
+"projectHintsTruncated" = "This folder is partially loaded; other markers may exist.";
