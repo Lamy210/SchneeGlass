@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import FileDomain
 import SchneeGlassApplication
 import SchneeGlassDesignSystem
@@ -655,6 +656,9 @@ private struct DesktopFileContent: View {
   @Environment(\.locale) private var locale
   @State private var selection = DesktopGlassSelection()
   @State private var previewItem: GlassItem?
+  @State private var thumbnailItem: GlassItem?
+  @State private var thumbnail: CGImage?
+  @State private var thumbnailRequestID = UUID()
   let snapshot: FolderSnapshot
   let displayMode: GlassFileDisplayMode
   let density: DesktopGlassFileGridDensity
@@ -693,6 +697,9 @@ private struct DesktopFileContent: View {
     }
     .onChange(of: items.map(\.id)) { _, ids in
       selection.retain(ids)
+      if let thumbnailItem, !ids.contains(thumbnailItem.id) {
+        clearThumbnail()
+      }
       if let previewItem, !ids.contains(previewItem.id) {
         self.previewItem = nil
       }
@@ -700,14 +707,33 @@ private struct DesktopFileContent: View {
     .onChange(of: snapshot.folderIdentity) { _, _ in
       selection.clear()
       previewItem = nil
+      clearThumbnail()
     }
     .onChange(of: snapshot.generation) { _, _ in
       previewItem = nil
+      clearThumbnail()
     }
     .onChange(of: allowsPreview) { _, allowed in
       if !allowed {
         previewItem = nil
+        clearThumbnail()
       }
+    }
+    .onDisappear { clearThumbnail() }
+    .task(id: thumbnailRequestID) {
+      guard let target = thumbnailItem, allowsPreview,
+        DesktopQuickLookPolicy.allows(target, in: snapshot), items.contains(target)
+      else {
+        return
+      }
+      let requestID = thumbnailRequestID
+      let image = await DesktopFileThumbnailService.shared.generate(url: target.url)
+      guard !Task.isCancelled, thumbnailRequestID == requestID,
+        thumbnailItem == target
+      else {
+        return
+      }
+      thumbnail = image
     }
     .sheet(item: $previewItem) { item in
       DesktopQuickLookView(url: item.url)
@@ -774,6 +800,24 @@ private struct DesktopFileContent: View {
     }
   }
 
+  private func clearThumbnail() {
+    thumbnailItem = nil
+    thumbnail = nil
+    thumbnailRequestID = UUID()
+  }
+
+  private func thumbnailAction(for item: GlassItem, items: [GlassItem]) -> (() -> Void)? {
+    guard allowsPreview, DesktopQuickLookPolicy.allows(item, in: snapshot), items.contains(item)
+    else {
+      return nil
+    }
+    return {
+      thumbnail = nil
+      thumbnailItem = item
+      thumbnailRequestID = UUID()
+    }
+  }
+
   private func selectableTile(_ item: GlassItem, items: [GlassItem]) -> some View {
     GlassInteractiveFileTile(
       item: item, onOpen: onOpen, onReveal: onReveal, displayMode: displayMode,
@@ -784,7 +828,9 @@ private struct DesktopFileContent: View {
           item.id, visible: items.map(\.id),
           extending: modifiers.contains(.shift), toggling: modifiers.contains(.command))
       },
-      onPreview: previewAction(for: item, items: items)
+      onPreview: previewAction(for: item, items: items),
+      thumbnail: thumbnailItem == item ? thumbnail : nil,
+      onThumbnail: thumbnailAction(for: item, items: items)
     )
   }
 }

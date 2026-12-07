@@ -368,6 +368,8 @@
 "panelUseSessionWallpaper" = "終了まで使用";
 "panelSessionWallpaperFailure" = "壁紙を利用できませんでした。画像形式・容量・Glassの状態・壁紙上限（使用4件／保存8件）を確認してください。";
 
+"tileShowThumbnail" = "サムネイルを生成";
+
 "projectHintsToggle" = "プロジェクト情報の表示切替";
 "projectHintsTitle" = "検出したプロジェクトの手掛かり";
 "projectHintsNone" = "読み込み済みの項目から手掛かりを検出できませんでした。";
