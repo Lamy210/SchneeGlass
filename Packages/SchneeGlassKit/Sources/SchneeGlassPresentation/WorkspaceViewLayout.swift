@@ -15,10 +15,12 @@ struct WorkspaceViewLayout: Equatable {
     mode: WorkspaceViewLayoutMode, ids: [GlassID],
     primary: GlassID?, secondary: GlassID?, requiresList: Bool
   ) -> Self {
-    guard !requiresList, mode != .list, ids.count >= 2 else {
+    var seen: Set<GlassID> = []
+    let uniqueIDs = ids.filter { seen.insert($0).inserted }
+    guard !requiresList, mode != .list, uniqueIDs.count >= 2 else {
       return Self(mode: .list, primary: nil, secondary: nil)
     }
-    let first = primary.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
+    let first = primary.flatMap { uniqueIDs.contains($0) ? $0 : nil } ?? uniqueIDs.first
     guard mode == .split else {
       return Self(mode: .tabs, primary: first, secondary: nil)
     }

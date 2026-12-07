@@ -34,3 +34,17 @@ func workspaceLayoutFallsBackToListWhenBusyOrInsufficientMembers() {
   #expect(tabs.primary == b)
   #expect(tabs.secondary == nil)
 }
+
+@Test
+func workspaceLayoutDeduplicatesInputBeforeResolvingSelection() {
+  let a = GlassID()
+  let b = GlassID()
+  let duplicateOnly = WorkspaceViewLayout.resolve(
+    mode: .split, ids: [a, a], primary: a, secondary: a, requiresList: false)
+  #expect(duplicateOnly.mode == .list)
+  let mixed = WorkspaceViewLayout.resolve(
+    mode: .split, ids: [a, a, b, b], primary: nil, secondary: a, requiresList: false)
+  #expect(mixed.mode == .split)
+  #expect(mixed.primary == a)
+  #expect(mixed.secondary == b)
+}
