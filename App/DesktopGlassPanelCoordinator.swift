@@ -1325,7 +1325,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         return
       }
       if decision == .alertThirdButtonReturn, let wallpaperStore {
-        let asset = try await wallpaperStore.insert(normalizedPNG: normalized.pngData)
+        let asset = try await wallpaperStore.insertOrReuse(normalizedPNG: normalized.pngData)
         guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
           panels[glassID]?.panel === panel,
           let latest = model.glasses.first(where: { $0.id == glassID }),

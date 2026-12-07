@@ -374,3 +374,9 @@
 "menuRestoreVisibilityProfile" = "Restore visibility";
 "menuVisibilityProfileDetail" = "Replace this slot with the currently visible Glasses? Files and placements are not changed.";
 "menuVisibilityProfileUnavailable" = "No usable profile or Glasses are busy. Show All remains available.";
+
+"projectHintsToggle" = "Toggle project hints";
+"projectHintsTitle" = "Detected project markers";
+"projectHintsNone" = "No recognized markers among loaded items.";
+"projectHintsScope" = "Based on loaded filenames only. No files were read or commands executed.";
+"projectHintsTruncated" = "This folder is partially loaded; other markers may exist.";
