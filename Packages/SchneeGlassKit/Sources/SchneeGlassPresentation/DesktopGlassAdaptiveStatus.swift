@@ -1,35 +1,57 @@
 import SchneeGlassDesignSystem
 import SwiftUI
 
-/// Preserve the centered natural-size status in roomy panels. In a short panel,
-/// only the explanation scrolls; the existing recovery/cancel action stays outside it.
+/// Preserve the centered natural-size status in roomy panels. A concise
+/// alternative may keep critical text visible before the scrolling fallback.
+/// The recovery/cancel action always remains outside the scrolling region.
 struct DesktopGlassAdaptiveStatus<Message: View, Action: View>: View {
   private let message: Message
+  private let compactMessage: Message?
   private let action: Action
 
-  init(@ViewBuilder message: () -> Message, @ViewBuilder action: () -> Action) {
+  init(
+    compactMessage: Message? = nil,
+    @ViewBuilder message: () -> Message,
+    @ViewBuilder action: () -> Action
+  ) {
     self.message = message()
+    self.compactMessage = compactMessage
     self.action = action()
   }
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        message
-        action
+    if let compactMessage {
+      ViewThatFits(in: .vertical) {
+        natural(message)
+        natural(compactMessage)
+        scrolling
       }
-      .fixedSize(horizontal: false, vertical: true)
+    } else {
+      ViewThatFits(in: .vertical) {
+        natural(message)
+        scrolling
+      }
+    }
+  }
 
-      VStack(spacing: SchneeGlassSpacing.controlGroup) {
-        ScrollView {
-          message
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-        }
-        action
+  private func natural(_ content: Message) -> some View {
+    VStack(spacing: SchneeGlassSpacing.controlGroup) {
+      content
+      action
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private var scrolling: some View {
+    VStack(spacing: SchneeGlassSpacing.controlGroup) {
+      ScrollView {
+        message
           .fixedSize(horizontal: false, vertical: true)
-          .layoutPriority(1)
+          .frame(maxWidth: .infinity)
       }
+      action
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
     }
   }
 }

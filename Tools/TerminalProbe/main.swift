@@ -13,6 +13,10 @@ enum ProbeFailure: Error {
   case outputMismatch
 }
 
+func stage(_ name: String) {
+  FileHandle.standardError.write(Data(("PTY_STAGE=" + name + "\n").utf8))
+}
+
 func requireSandboxEntitlement() throws {
   guard let task = SecTaskCreateFromSelf(nil),
     let value = SecTaskCopyValueForEntitlement(
@@ -29,6 +33,7 @@ func probePTY() throws {
   guard openpty(&master, &slave, nil, nil, nil) == 0 else {
     throw ProbeFailure.allocationFailed(errno)
   }
+  stage("pty_allocated")
   defer {
     close(master)
     close(slave)
@@ -84,7 +89,9 @@ func probePTY() throws {
 }
 
 do {
+  stage("entered_main")
   try requireSandboxEntitlement()
+  stage("entitlement_verified")
   try probePTY()
   print("PTY_PROBE=PASS")
 } catch {
