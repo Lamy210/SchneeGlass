@@ -1,5 +1,6 @@
 import Foundation
 import SchneeGlassDomain
+import Synchronization
 import Testing
 
 @testable import SchneeGlassApplication
@@ -70,4 +71,65 @@ func localLayoutGrantBoundsOutstandingApprovals() async throws {
   }
   await registry.revokeAll()
   _ = try await registry.issue(client: client, preview: preview)
+}
+
+private final class ApprovalTestClock: Sendable {
+  private let instant: Mutex<ContinuousClock.Instant>
+
+  init(_ start: ContinuousClock.Instant) {
+    instant = Mutex(start)
+  }
+
+  func now() -> ContinuousClock.Instant {
+    instant.withLock { $0 }
+  }
+
+  func set(_ value: ContinuousClock.Instant) {
+    instant.withLock { $0 = value }
+  }
+}
+
+@Test
+func localLayoutGrantExpiresAtExactDeadlineAndReleasesCapacity() async throws {
+  let (client, preview) = try approvalFixture()
+  let start = ContinuousClock().now
+  let clock = ApprovalTestClock(start)
+  let registry = LocalLayoutApprovalRegistry(now: { clock.now() })
+  let first = try await registry.issue(client: client, preview: preview)
+  let second = try await registry.issue(client: client, preview: preview)
+  clock.set(start.advanced(by: .seconds(29)))
+  try await registry.consume(id: first, client: client, preview: preview)
+  clock.set(start.advanced(by: LocalLayoutApprovalRegistry.lifetime))
+  await #expect(throws: LocalLayoutApprovalError.unknownOrExpired) {
+    try await registry.consume(id: second, client: client, preview: preview)
+  }
+  for _ in 0..<LocalLayoutApprovalRegistry.maximumApprovals {
+    _ = try await registry.issue(client: client, preview: preview)
+  }
+}
+
+@Test
+func localLayoutGrantAllowsExactlyOneConcurrentConsumer() async throws {
+  let (client, preview) = try approvalFixture()
+  let registry = LocalLayoutApprovalRegistry()
+  let id = try await registry.issue(client: client, preview: preview)
+  let successes = await withTaskGroup(of: Bool.self, returning: Int.self) { group in
+    for _ in 0..<8 {
+      group.addTask {
+        do {
+          try await registry.consume(id: id, client: client, preview: preview)
+          return true
+        } catch {
+          #expect(error as? LocalLayoutApprovalError == .unknownOrExpired)
+          return false
+        }
+      }
+    }
+    var count = 0
+    for await success in group where success {
+      count += 1
+    }
+    return count
+  }
+  #expect(successes == 1)
 }
