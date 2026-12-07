@@ -42,3 +42,23 @@ func visibilityProfileRejectsMissingMembersWithoutChangingState() {
   state.showAll()
   #expect(state.presentsPanel(for: b))
 }
+
+@Test
+@MainActor
+func visibilityProfilesRejectDuplicateAndOversizedMembership() throws {
+  let suite = "VisibilityProfileLimits-\(UUID().uuidString)"
+  let defaults = try #require(UserDefaults(suiteName: suite))
+  defer { defaults.removePersistentDomain(forName: suite) }
+  let store = WorkspaceVisibilityProfiles(defaults: defaults)
+  let a = GlassID()
+  #expect(store.save([a], to: .first))
+  let excessive = Set((0...WorkspaceVisibilityProfiles.maximumMembers).map { _ in GlassID() })
+  #expect(!store.save(excessive, to: .first))
+  #expect(store.load(.first) == [a])
+  defaults.set(
+    [a.rawValue.uuidString, a.rawValue.uuidString], forKey: "desktopGlass.visibilityProfile.v1.2")
+  #expect(store.load(.second) == nil)
+  defaults.set(
+    excessive.map(\.rawValue.uuidString), forKey: "desktopGlass.visibilityProfile.v1.3")
+  #expect(store.load(.third) == nil)
+}
