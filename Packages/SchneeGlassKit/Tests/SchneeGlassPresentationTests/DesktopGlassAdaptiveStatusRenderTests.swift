@@ -22,6 +22,27 @@ struct DesktopGlassAdaptiveStatusRenderTests {
     #expect(compact >= 500)
   }
 
+  @Test
+  func compactMessageIsUsedOnlyWhenNaturalMessageDoesNotFit() throws {
+    let marker = Rectangle().fill(Color(red: 1, green: 0, blue: 0)).frame(width: 32, height: 20)
+    // Use the same calibrated sRGB marker as the action visibility test.
+    try #require(try redPixels(height: 100) { marker } >= 500)
+
+    func render(height: CGFloat) throws -> Int {
+      try redPixels(height: height) {
+        DesktopGlassAdaptiveStatus(
+          compactMessage: marker
+        ) {
+          Rectangle().fill(Color.blue).frame(width: 80, height: 180)
+        } action: {
+          Rectangle().fill(Color.green).frame(width: 32, height: 20)
+        }
+      }
+    }
+    #expect(try render(height: 300) == 0)
+    #expect(try render(height: 100) >= 500)
+  }
+
   private func renderStatus(height: CGFloat) throws -> Int {
     try redPixels(height: height) {
       DesktopGlassAdaptiveStatus {

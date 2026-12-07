@@ -1,4 +1,5 @@
 import AppKit
+import FileDomain
 import Foundation
 import SchneeGlassApplication
 import SchneeGlassDomain
@@ -50,8 +51,58 @@ struct LocalizedMinimumSizeRenderTests {
     }
   }
 
-  private func entry(_ state: GlassContentState) -> GlassWorkspaceEntry {
-    GlassWorkspaceEntry(id: GlassID(), title: "日本語の長い名前を持つ作業フォルダ", contentState: state)
+  @Test
+  func desktopEmptyAndDisabledReconnect() throws {
+    guard let directory = outputDirectory else { return }
+    let size = CGSize(width: GlassPlacement.minimumWidth, height: GlassPlacement.minimumHeight)
+    for scheme in [ColorScheme.light, .dark] {
+      try render("desktop-empty", size: size, scheme: scheme, directory: directory) {
+        desktop(.empty(emptySnapshot))
+      }
+      try render("desktop-reconnect-disabled", size: size, scheme: scheme, directory: directory) {
+        desktop(.unavailable(.volumeUnavailable), canReconnectSource: false)
+      }
+    }
+  }
+
+  @Test
+  func desktopCopying() throws {
+    guard let directory = outputDirectory else { return }
+    let size = CGSize(width: GlassPlacement.minimumWidth, height: GlassPlacement.minimumHeight)
+    for scheme in [ColorScheme.light, .dark] {
+      try render("desktop-copy-single", size: size, scheme: scheme, directory: directory) {
+        desktop(
+          .empty(emptySnapshot),
+          interactionState: .copying(
+            .init(
+              currentIndex: 1, totalCount: 1,
+              currentFilename: "日本語の長い名前を持つ資料の確認用合成ファイルです_100%.pdf")))
+      }
+      try render("desktop-copy-multiple", size: size, scheme: scheme, directory: directory) {
+        desktop(
+          .empty(emptySnapshot),
+          interactionState: .copying(
+            .init(currentIndex: 2, totalCount: 4, currentFilename: "資料.pdf")))
+      }
+    }
+  }
+
+  private var emptySnapshot: FolderSnapshot {
+    FolderSnapshot(
+      folderIdentity: FolderIdentity(
+        resourceIdentifier: "localized-render-fixture",
+        standardizedURL: URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+          .appendingPathComponent("SchneeGlassLocalizedRenderFixture", isDirectory: true)),
+      items: [], isTruncated: false,
+      observedAt: Date(timeIntervalSince1970: 1_700_000_000), generation: 1)
+  }
+
+  private func entry(
+    _ state: GlassContentState, interactionState: InteractionState = .idle
+  ) -> GlassWorkspaceEntry {
+    GlassWorkspaceEntry(
+      id: GlassID(), title: "日本語の長い名前を持つ作業フォルダ", contentState: state,
+      interactionState: interactionState)
   }
 
   private func workspace(entries: [GlassWorkspaceEntry], recovery: Bool) -> some View {
@@ -65,9 +116,13 @@ struct LocalizedMinimumSizeRenderTests {
       canRefresh: { _ in true })
   }
 
-  private func desktop(_ state: GlassContentState) -> some View {
+  private func desktop(
+    _ state: GlassContentState, interactionState: InteractionState = .idle,
+    canReconnectSource: Bool = true
+  ) -> some View {
     DesktopGlassSurface(
-      entry: entry(state), canRemove: true, canRefresh: true, canReconnectSource: true,
+      entry: entry(state, interactionState: interactionState), canRemove: true, canRefresh: true,
+      canReconnectSource: canReconnectSource,
       onOpen: { _ in }, onReveal: { _ in }, onRemove: {}, onPlanDrop: { _ in false },
       onCancelDrop: {}, onCancelCopy: {}, onPerformDrop: { _ in })
   }

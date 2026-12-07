@@ -301,6 +301,7 @@ enum GlassLocalizedText: String, CaseIterable {
   case tileOpen
   case tileReveal
   case tileQuickLook
+  case tileShowThumbnail
   case tileOpenHint
   case tileFolder
   case tilePackage
