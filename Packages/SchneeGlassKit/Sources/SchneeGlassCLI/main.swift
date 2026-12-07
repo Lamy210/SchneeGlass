@@ -26,7 +26,8 @@ private func errorMessage(_ message: String) {
 
 let args = Array(CommandLine.arguments.dropFirst())
 if args == ["--help"] || args.isEmpty {
-  print("Usage: schneeglassctl plan-grid < request.json | mcp-stdio")
+  print("Usage: schneeglassctl plan-grid | plan-rects | mcp-stdio")
+  print("Planning commands read request JSON from stdin.")
   print("Offline layout planning only; no app access or window changes.")
 } else if args == ["mcp-stdio"] {
   do {
@@ -35,10 +36,18 @@ if args == ["--help"] || args.isEmpty {
     errorMessage("mcp_transport_failed")
     exit(2)
   }
-} else if args == ["plan-grid"] {
+} else if args == ["plan-grid"] || args == ["plan-rects"] {
   do {
-    let request = try JSONDecoder().decode(OfflineGlassLayoutRequest.self, from: readInput())
-    let plan = try OfflineGlassLayoutPlanning.plan(request)
+    let data = try readInput()
+    let decoder = JSONDecoder()
+    let plan: OfflineGlassLayoutPlan
+    if args == ["plan-grid"] {
+      let request = try decoder.decode(OfflineGlassLayoutRequest.self, from: data)
+      plan = try OfflineGlassLayoutPlanning.plan(request)
+    } else {
+      let request = try decoder.decode(OfflineExplicitLayoutRequest.self, from: data)
+      plan = try OfflineGlassLayoutPlanning.planExplicit(request)
+    }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     let bytes = try encoder.encode(plan)

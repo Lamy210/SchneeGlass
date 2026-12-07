@@ -68,18 +68,26 @@ public struct OfflineLayoutMCP {
 
     switch method {
     case "tools/list":
-      return try success(id: id, result: ["tools": [Self.tool]])
+      let tools = [Self.tool(explicit: false), Self.tool(explicit: true)]
+      return try success(id: id, result: ["tools": tools])
     case "tools/call":
       guard let params = request["params"] as? [String: Any],
-        params["name"] as? String == "plan_grid",
+        let name = params["name"] as? String, ["plan_grid", "plan_rects"].contains(name),
         let arguments = params["arguments"] as? [String: Any]
       else {
         return try failure(id: id, code: -32602, message: "Unknown tool or arguments")
       }
       do {
         let bytes = try JSONSerialization.data(withJSONObject: arguments)
-        let request = try JSONDecoder().decode(OfflineGlassLayoutRequest.self, from: bytes)
-        let plan = try OfflineGlassLayoutPlanning.plan(request)
+        let decoder = JSONDecoder()
+        let plan: OfflineGlassLayoutPlan
+        if name == "plan_grid" {
+          let request = try decoder.decode(OfflineGlassLayoutRequest.self, from: bytes)
+          plan = try OfflineGlassLayoutPlanning.plan(request)
+        } else {
+          let request = try decoder.decode(OfflineExplicitLayoutRequest.self, from: bytes)
+          plan = try OfflineGlassLayoutPlanning.planExplicit(request)
+        }
         let encoded = try JSONEncoder().encode(plan)
         let structured = try JSONSerialization.jsonObject(with: encoded)
         return try success(
@@ -115,7 +123,7 @@ public struct OfflineLayoutMCP {
     return value.isFinite && value.rounded() == value && abs(value) <= 9_007_199_254_740_991
   }
 
-  private static var tool: [String: Any] {
+  private static func tool(explicit: Bool) -> [String: Any] {
     let rect: [String: Any] = [
       "type": "object",
       "required": ["x", "y", "width", "height"],
@@ -146,6 +154,30 @@ public struct OfflineLayoutMCP {
         "glasses": ["type": "array", "items": item, "maxItems": 256],
       ],
     ]
+    if explicit {
+      return [
+        "name": "plan_rects",
+        "description": "Plan explicit Glass positions and sizes from supplied inspection JSON.",
+        "inputSchema": [
+          "type": "object",
+          "required": ["inspection", "targets"],
+          "properties": [
+            "inspection": inspection,
+            "targets": [
+              "type": "array", "minItems": 1,
+              "maxItems": ImportedGlassLayoutPlanning.maximumChanges,
+              "items": [
+                "type": "object", "required": ["id", "frame"],
+                "properties": ["id": ["type": "string", "format": "uuid"], "frame": rect],
+              ],
+            ],
+          ],
+        ],
+        "annotations": [
+          "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false,
+        ],
+      ]
+    }
     return [
       "name": "plan_grid",
       "description": "Plan a layout from supplied inspection JSON.",
