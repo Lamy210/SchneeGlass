@@ -45,10 +45,23 @@ func probePTY() throws {
       throw ProbeFailure.descriptorSetupFailed(errno)
     }
   }
-  // No newline: avoid terminal ONLCR translation; this verifies slave-to-master I/O.
-  let expected = Array("schneeglass-pty-fixture".utf8)
+  var attributes = termios()
+  guard tcgetattr(slave, &attributes) == 0 else {
+    throw ProbeFailure.descriptorSetupFailed(errno)
+  }
+  cfmakeraw(&attributes)
+  guard tcsetattr(slave, TCSANOW, &attributes) == 0 else {
+    throw ProbeFailure.descriptorSetupFailed(errno)
+  }
+  try verifyRoundtrip(writer: slave, reader: master, expected: Array("pty-output".utf8))
+  stage("slave_to_master_verified")
+  try verifyRoundtrip(writer: master, reader: slave, expected: Array("pty-input".utf8))
+  stage("master_to_slave_verified")
+}
+
+func verifyRoundtrip(writer: Int32, reader: Int32, expected: [UInt8]) throws {
   let written = expected.withUnsafeBytes {
-    Darwin.write(slave, $0.baseAddress, $0.count)
+    Darwin.write(writer, $0.baseAddress, $0.count)
   }
   guard written == expected.count else {
     throw ProbeFailure.writeFailed
@@ -60,7 +73,7 @@ func probePTY() throws {
     guard remaining > 0 else {
       throw ProbeFailure.timeout
     }
-    var descriptor = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
+    var descriptor = pollfd(fd: reader, events: Int16(POLLIN), revents: 0)
     let ready = poll(&descriptor, 1, Int32(ceil(remaining * 1000)))
     if ready == 0 {
       throw ProbeFailure.timeout
@@ -73,7 +86,7 @@ func probePTY() throws {
     }
     var bytes = [UInt8](repeating: 0, count: expected.count - received.count)
     let count = bytes.withUnsafeMutableBytes {
-      Darwin.read(master, $0.baseAddress, $0.count)
+      Darwin.read(reader, $0.baseAddress, $0.count)
     }
     if count < 0 && (errno == EINTR || errno == EAGAIN) {
       continue
