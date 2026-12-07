@@ -1,0 +1,46 @@
+name: Terminal Sandbox Feasibility
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/terminal-sandbox-probe.yml'
+      - 'Tools/TerminalProbe/**'
+      - 'App/SchneeGlass.entitlements'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terminal-sandbox-probe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pty-probe:
+    name: Signed PTY probe / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain and host
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Verify unchanged app entitlement baseline
+        run: |
+          plutil -lint App/SchneeGlass.entitlements
+          bash Scripts/verify-required-plist-value.sh App/SchneeGlass.entitlements 'com.apple.security.app-sandbox' 'true' 'PTY probe'
+          bash Scripts/verify-optional-release-entitlements.sh App/SchneeGlass.entitlements 'PTY probe'
+
+      - name: Execute signed PTY feasibility probe
+        run: bash Tools/TerminalProbe/run.sh

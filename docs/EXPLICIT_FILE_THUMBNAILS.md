@@ -1,0 +1,5 @@
+# Explicit file thumbnail generation (P1 first slice)
+
+Current direct regular child only, same eligibility as Quick Look. Context menu Generate thumbnail requests a 64pt/2x QuickLookThumbnailing image. One request globally at a time; requests while busy fall back to the existing symbol (repeat manually). Reject results above 128px in either dimension. One ephemeral image per DesktopFileContent; no disk cache, automatic enumeration, background generation or new scope. Snapshot generation, source, filtering, busy state and disappearance invalidate local state; stale completion is discarded. The native generator may continue running after the view is canceled; no later result is published. This is not an identity proof and Sandbox remains authoritative. Existing Quick Look policy tests apply to eligibility. Native rendering, cancellation latency, resource use, missing files and SDK actor isolation need CI and macOS QA. Full automatic thumbnail cache and viewport scheduling remain future work.
+
+Apple API: https://developer.apple.com/documentation/quicklookthumbnailing/qlthumbnailgenerator

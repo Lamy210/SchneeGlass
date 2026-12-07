@@ -368,6 +368,8 @@
 "panelUseSessionWallpaper" = "Use until quit";
 "panelSessionWallpaperFailure" = "Wallpaper unavailable. Check image format, size, Glass state or capacity (4 active / 8 stored).";
 
+"tileShowThumbnail" = "Generate thumbnail";
+
 "projectHintsToggle" = "Toggle project hints";
 "projectHintsTitle" = "Detected project markers";
 "projectHintsNone" = "No recognized markers among loaded items.";
