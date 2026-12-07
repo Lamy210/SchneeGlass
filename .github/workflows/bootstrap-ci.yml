@@ -258,6 +258,10 @@ jobs:
               "workspace-unavailable": (520, 420),
               "desktop-unavailable": (240, 160),
               "desktop-failed": (240, 160),
+              "desktop-empty": (240, 160),
+              "desktop-reconnect-disabled": (240, 160),
+              "desktop-copy-single": (240, 160),
+              "desktop-copy-multiple": (240, 160),
           }
           expected = {f"{name}-{appearance}.png": size
                       for name, size in sizes.items()
@@ -282,7 +286,7 @@ jobs:
           name: SchneeGlass-ja-minimum-size-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/localized-render-review
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14
 
       - name: AddressSanitizer package tests
         if: github.event_name == 'pull_request'
