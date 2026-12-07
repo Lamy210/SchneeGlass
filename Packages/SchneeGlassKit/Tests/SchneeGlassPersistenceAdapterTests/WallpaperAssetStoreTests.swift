@@ -73,3 +73,45 @@ func wallpaperAssetStoreRejectsSymlinkedDirectoryAndLeaf() async throws {
   }
   #expect(try Data(contentsOf: original) == wallpaperStorageFixture)
 }
+
+@Test
+func wallpaperAssetReuseWorksAtCapacityWithoutReplacingOtherAssets() async throws {
+  let root = wallpaperStorageRoot()
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = WallpaperAssetStore(applicationSupportRoot: root)
+  let first = try await store.insertOrReuse(normalizedPNG: wallpaperStorageFixture)
+  #expect(try await store.insertOrReuse(normalizedPNG: wallpaperStorageFixture) == first)
+  var expected: [UUID: Data] = [first: wallpaperStorageFixture]
+  for index in 1..<WallpaperAssetStore.maximumAssets {
+    var bytes = wallpaperStorageFixture
+    bytes.append(UInt8(index))
+    let id = try await store.insert(normalizedPNG: bytes)
+    expected[id] = bytes
+  }
+  #expect(expected.count == WallpaperAssetStore.maximumAssets)
+  let restored = WallpaperAssetStore(applicationSupportRoot: root)
+  #expect(try await restored.insertOrReuse(normalizedPNG: wallpaperStorageFixture) == first)
+  var different = wallpaperStorageFixture
+  different.append(255)
+  await #expect(throws: WallpaperAssetStoreError.capacityReached) {
+    try await restored.insertOrReuse(normalizedPNG: different)
+  }
+  for (id, bytes) in expected {
+    #expect(try await restored.load(id: id) == bytes)
+  }
+}
+
+@Test
+func wallpaperAssetReuseDoesNotAdoptNoncanonicalNames() async throws {
+  let root = wallpaperStorageRoot()
+  defer { try? FileManager.default.removeItem(at: root) }
+  let folder = root.appendingPathComponent("Appearance/Wallpapers", isDirectory: true)
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  let unknown = folder.appendingPathComponent("unknown.png")
+  try wallpaperStorageFixture.write(to: unknown)
+  let store = WallpaperAssetStore(applicationSupportRoot: root)
+  let id = try await store.insertOrReuse(normalizedPNG: wallpaperStorageFixture)
+  #expect(try await store.load(id: id) == wallpaperStorageFixture)
+  #expect(try Data(contentsOf: unknown) == wallpaperStorageFixture)
+  #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
+}

@@ -54,6 +54,11 @@ enum GlassLocalizedText: String, CaseIterable {
   case workspaceLayoutSplit
   case workspacePrimaryGlass
   case workspaceSecondaryGlass
+  case projectHintsToggle
+  case projectHintsTitle
+  case projectHintsNone
+  case projectHintsScope
+  case projectHintsTruncated
   case hideFileFilter
   case filterFiles
   case showAsList

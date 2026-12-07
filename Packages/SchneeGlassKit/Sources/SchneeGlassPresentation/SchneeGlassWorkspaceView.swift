@@ -497,6 +497,7 @@ private struct GlassPreviewSurface: View {
 
   @State private var showsRemoveConfirmation = false
   @State private var showsRenamePrompt = false
+  @State private var showsProjectHints = false
   @State private var proposedTitle = ""
 
   var body: some View {
@@ -527,6 +528,13 @@ private struct GlassPreviewSurface: View {
             )
           }
 
+          Button(
+            GlassLocalizedText.projectHintsToggle.resolve(locale: locale)
+          ) {
+            showsProjectHints.toggle()
+          }
+          .disabled(entry.interactionState != .idle)
+
           Divider()
 
           Button(GlassLocalizedText.removeGlassMenu.resolve(locale: locale), role: .destructive) {
@@ -546,6 +554,11 @@ private struct GlassPreviewSurface: View {
       }
 
       stateContent
+      if showsProjectHints, entry.interactionState == .idle,
+        case .ready(let snapshot) = entry.contentState
+      {
+        WorkspaceProjectHintsView(snapshot: snapshot)
+      }
     }
     .padding(SchneeGlassPadding.glassPreview)
     .frame(maxWidth: .infinity, alignment: .leading)
