@@ -42,3 +42,26 @@ func wallpaperReferencesRejectMalformedValuesAndPreserveOtherPreferences() throw
   #expect(preferences.opacityPreset(for: id) == .eighty)
   #expect(preferences.wallpaperAssetID(for: id) == asset)
 }
+
+@Test
+func appearanceSelectionPreservesWallpaperUnlessMaterialChanges() throws {
+  let suite = "AppearanceWallpaper-\(UUID().uuidString)"
+  let defaults = try #require(UserDefaults(suiteName: suite))
+  defer { defaults.removePersistentDomain(forName: suite) }
+  let preferences = DesktopGlassWindowPreferences(defaults: defaults)
+  let id = GlassID()
+  let other = GlassID()
+  let asset = UUID()
+  let otherAsset = UUID()
+  #expect(preferences.setWallpaperAssetID(asset, for: id))
+  #expect(preferences.setWallpaperAssetID(otherAsset, for: other))
+  #expect(!preferences.applyAppearanceSelection(material: .regular, opacity: .full, for: id))
+  #expect(!preferences.applyAppearanceSelection(material: .regular, opacity: .eighty, for: id))
+  let restored = DesktopGlassWindowPreferences(defaults: defaults)
+  #expect(restored.wallpaperAssetID(for: id) == asset)
+  #expect(restored.opacityPreset(for: id) == .eighty)
+  #expect(restored.applyAppearanceSelection(material: .thin, opacity: .eighty, for: id))
+  #expect(restored.wallpaperAssetID(for: id) == nil)
+  #expect(restored.wallpaperAssetID(for: other) == otherAsset)
+  #expect(restored.backgroundMaterial(for: id) == .thin)
+}

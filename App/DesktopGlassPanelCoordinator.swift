@@ -1368,6 +1368,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
     let material = windowPreferences.backgroundMaterial(for: glassID)
     let opacity = windowPreferences.opacityPreset(for: glassID)
+    let originalAsset = windowPreferences.wallpaperAssetID(for: glassID)
+    let originalImage = sessionWallpapers[glassID]
     let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
     let editor = DesktopGlassAppearanceEditor(
       material: material, opacity: opacity, locale: locale
@@ -1377,7 +1379,8 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
         return
       }
       self.refreshDesktopGlassContent(
-        for: panel, previewMaterial: selectedMaterial, previewOpacity: selectedOpacity)
+        for: panel, previewMaterial: selectedMaterial == material ? nil : selectedMaterial,
+        previewOpacity: selectedOpacity)
     }
 
     let alert = NSAlert()
@@ -1404,8 +1407,11 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     guard !isStopped, !isTerminationFlushStarted, model.canMutateConfiguration,
       let current = model.glasses.first(where: { $0.id == glassID }),
       case .idle = current.interactionState,
+      !isImportingWallpaper,
       windowPreferences.backgroundMaterial(for: glassID) == material,
-      windowPreferences.opacityPreset(for: glassID) == opacity
+      windowPreferences.opacityPreset(for: glassID) == opacity,
+      windowPreferences.wallpaperAssetID(for: glassID) == originalAsset,
+      sessionWallpapers[glassID] === originalImage
     else {
       let failure = NSAlert()
       failure.alertStyle = .warning
@@ -1416,10 +1422,11 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     }
 
     let selection = editor.selection
-    sessionWallpapers[glassID] = nil
-    windowPreferences.setWallpaperAssetID(nil, for: glassID)
-    windowPreferences.setBackgroundMaterial(selection.material, for: glassID)
-    windowPreferences.setOpacityPreset(selection.opacity, for: glassID)
+    let replacesWallpaper = windowPreferences.applyAppearanceSelection(
+      material: selection.material, opacity: selection.opacity, for: glassID)
+    if replacesWallpaper {
+      sessionWallpapers[glassID] = nil
+    }
   }
 
   private func toggleCompactFileTiles(for glassID: GlassID) {
