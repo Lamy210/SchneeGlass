@@ -73,9 +73,10 @@ public enum MultiDisplayGlassLayoutPlanner {
         throw MultiDisplayGlassLayoutError.overlappingDisplays
       }
       frames.append(display)
-      result.append(contentsOf: planned.map {
-        MultiDisplayPlannedGlassLayout(displayID: group.displayID, layout: $0)
-      })
+      result.append(
+        contentsOf: planned.map {
+          MultiDisplayPlannedGlassLayout(displayID: group.displayID, layout: $0)
+        })
     }
     return result
   }
