@@ -56,7 +56,7 @@ public struct SchneeGlassDesktopGlassView: View {
           backgroundMaterial: backgroundMaterial,
           backgroundOpacity: backgroundOpacity,
           wallpaperImage: wallpaperImage,
-        wallpaperScaling: wallpaperScaling,
+          wallpaperScaling: wallpaperScaling,
           persistedDisplayMode: persistedDisplayMode,
           onDisplayModeChange: onDisplayModeChange,
           canChangeDisplayMode: model.hasAuthoritativeConfigurationSnapshot
@@ -223,7 +223,7 @@ struct DesktopGlassSurface: View {
       DesktopGlassBackgroundModifier(
         material: backgroundMaterial,
         wallpaperImage: wallpaperImage,
-          wallpaperScaling: wallpaperScaling,
+        wallpaperScaling: wallpaperScaling,
         opacity: effectiveBackgroundOpacity,
         reduceTransparency: reduceTransparency
       )
