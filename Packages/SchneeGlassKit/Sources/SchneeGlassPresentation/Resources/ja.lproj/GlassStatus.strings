@@ -375,3 +375,10 @@
 "projectHintsNone" = "読み込み済みの項目から手掛かりを検出できませんでした。";
 "projectHintsScope" = "読み込み済みのファイル名だけを参照しています。ファイル内容の読み取りやコマンド実行は行いません。";
 "projectHintsTruncated" = "フォルダの一部だけを表示しています。他の手掛かりが存在する可能性があります。";
+"menuVisibilityProfiles" = "ワークスペース表示プロファイル";
+"menuVisibilityProfileSlot" = "プロファイル";
+"menuSaveVisibilityProfile" = "現在の表示状態を保存";
+"menuRestoreVisibilityProfile" = "表示状態を復元";
+"menuVisibilityProfileDetail" = "現在表示中のGlassをこのスロットに保存しますか？ファイルや配置は変更されません。";
+"menuVisibilityProfileUnavailable" = "利用可能なプロファイルがないか、Glassが操作中です。「すべて表示」で復旧できます。";
+
