@@ -283,6 +283,13 @@ enum GlassLocalizedText: String, CaseIterable {
   case panelMaterialMidnight
   case panelMaterialRose
   case panelAppearanceStudio
+  case panelThemePreset
+  case panelThemeCustom
+  case panelThemeFrost
+  case panelThemeAurora
+  case panelThemeMidnight
+  case panelThemeRose
+  case panelThemeSolid
   case panelAppearancePreviewDetail
   case panelAppearanceSave
   case panelAppearanceConflict
@@ -717,6 +724,13 @@ public enum SchneeGlassPanelText: CaseIterable {
   case materialMidnight
   case materialRose
   case appearanceStudio
+  case themePreset
+  case themeCustom
+  case themeFrost
+  case themeAurora
+  case themeMidnight
+  case themeRose
+  case themeSolid
   case appearancePreviewDetail
   case appearanceSave
   case appearanceConflict
@@ -808,6 +822,20 @@ public enum SchneeGlassPanelText: CaseIterable {
       key = .panelMaterialRose
     case .appearanceStudio:
       key = .panelAppearanceStudio
+    case .themePreset:
+      key = .panelThemePreset
+    case .themeCustom:
+      key = .panelThemeCustom
+    case .themeFrost:
+      key = .panelThemeFrost
+    case .themeAurora:
+      key = .panelThemeAurora
+    case .themeMidnight:
+      key = .panelThemeMidnight
+    case .themeRose:
+      key = .panelThemeRose
+    case .themeSolid:
+      key = .panelThemeSolid
     case .appearancePreviewDetail:
       key = .panelAppearancePreviewDetail
     case .appearanceSave:
