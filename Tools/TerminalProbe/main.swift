@@ -6,7 +6,9 @@ import Security
 enum ProbeFailure: Error {
   case missingSandboxEntitlement
   case allocationFailed(Int32)
-  case descriptorSetupFailed(Int32)
+  case descriptorSetupFailed(String, Int32)
+  case terminalAttributesReadFailed(Int32)
+  case terminalAttributesWriteFailed(Int32)
   case writeFailed
   case readFailed
   case timeout
@@ -38,21 +40,25 @@ func probePTY() throws {
     close(master)
     close(slave)
   }
-  for descriptor in [master, slave] {
-    guard fcntl(descriptor, F_SETFD, FD_CLOEXEC) != -1,
-      fcntl(descriptor, F_SETFL, O_NONBLOCK) != -1
-    else {
-      throw ProbeFailure.descriptorSetupFailed(errno)
+  for (role, descriptor) in [("master", master), ("slave", slave)] {
+    guard fcntl(descriptor, F_SETFD, FD_CLOEXEC) != -1 else {
+      throw ProbeFailure.descriptorSetupFailed(role + "_cloexec", errno)
     }
+    guard fcntl(descriptor, F_SETFL, O_NONBLOCK) != -1 else {
+      throw ProbeFailure.descriptorSetupFailed(role + "_nonblock", errno)
+    }
+    stage(role + "_descriptor_configured")
   }
   var attributes = termios()
   guard tcgetattr(slave, &attributes) == 0 else {
-    throw ProbeFailure.descriptorSetupFailed(errno)
+    throw ProbeFailure.terminalAttributesReadFailed(errno)
   }
+  stage("terminal_attributes_read")
   cfmakeraw(&attributes)
   guard tcsetattr(slave, TCSANOW, &attributes) == 0 else {
-    throw ProbeFailure.descriptorSetupFailed(errno)
+    throw ProbeFailure.terminalAttributesWriteFailed(errno)
   }
+  stage("terminal_raw_mode_set")
   try verifyRoundtrip(writer: slave, reader: master, expected: Array("pty-output".utf8))
   stage("slave_to_master_verified")
   try verifyRoundtrip(writer: master, reader: slave, expected: Array("pty-input".utf8))

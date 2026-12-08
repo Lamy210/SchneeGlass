@@ -18,3 +18,7 @@ References: https://developer.apple.com/documentation/bundleresources/placing-co
 ## Bidirectional raw-mode follow-up
 
 The isolated probe attempts fixed slave-to-master and master-to-slave byte transfers after setting the private PTY to raw mode, each with the existing bounded poll deadline. Both stage markers and PASS are required; no shell, child process, network, product target or entitlement changes. This is still a synthetic device test, not interactive terminal feasibility. Previous successful CI applies to the old one-way probe only. Next separate gate: fixed signed child process with timeout/reap and explicit inherited-descriptor checks.
+
+## Bidirectional CI observation — 2026-12-08 JST
+
+Run [47930831097](https://github.com/Lamy210/SchneeGlass/actions/runs/47930831097) failed on macOS 15 and 26. Both compiled, verified the signature and runtime sandbox entitlement, and allocated a PTY, then returned descriptorSetupFailed(1) and exit 1. The original shared error did not distinguish fcntl, tcgetattr, or tcsetattr; errno 1 is EPERM, but its exact source and reason are not yet established. No input/output roundtrip was reported. The follow-up separates those operations and records fixed stage markers. Keep the bidirectional gate failing if any required syscall fails. Do not relax sandbox or fall back to claiming interactive support. External Terminal remains the supported path.
