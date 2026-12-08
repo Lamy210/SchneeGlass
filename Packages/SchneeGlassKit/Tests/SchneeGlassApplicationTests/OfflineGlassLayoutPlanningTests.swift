@@ -113,3 +113,31 @@ func explicitOfflinePlanRejectsLocksUnknownIDsDuplicatesAndOffscreenTargets() th
       request(unlocked.inspection, [.init(id: id, frame: invalid)]))
   }
 }
+
+@Test
+func offlineGridPlansRespectNativeImportChangeLimit() throws {
+  let ids = (0...ImportedGlassLayoutPlanning.maximumChanges).map { _ in GlassID() }
+  let placement = try GlassPlacement(x: 20, y: 30)
+  let snapshot = GlassLayoutSnapshot(
+    revision: 4, topologyRevision: 2,
+    display: GlassLayoutDisplay(x: 0, y: 0, width: 2400, height: 1600),
+    glasses: Dictionary(
+      uniqueKeysWithValues: ids.map { id in
+        (id, GlassLayoutState(id: id, placement: placement, isPositionLocked: false))
+      }))
+  let inspection = try InspectGlassLayoutUseCase.execute(snapshot: snapshot, grantedIDs: Set(ids))
+  func request(_ targets: [GlassID]) throws -> OfflineGlassLayoutRequest {
+    let fixture = OfflineFixtureRequest(
+      inspection: inspection, targetIDs: targets.map(\.rawValue), columns: 3)
+    return try JSONDecoder().decode(
+      OfflineGlassLayoutRequest.self, from: JSONEncoder().encode(fixture))
+  }
+  let maximum = Array(ids.prefix(ImportedGlassLayoutPlanning.maximumChanges))
+  let plan = try OfflineGlassLayoutPlanning.plan(request(maximum))
+  let preview = try ImportedGlassLayoutPlanning.preview(
+    data: JSONEncoder().encode(plan), snapshot: snapshot)
+  #expect(preview.after.count == ImportedGlassLayoutPlanning.maximumChanges)
+  #expect(throws: GlassLayoutPlanningError.invalidTargetCount) {
+    try OfflineGlassLayoutPlanning.plan(request(ids))
+  }
+}

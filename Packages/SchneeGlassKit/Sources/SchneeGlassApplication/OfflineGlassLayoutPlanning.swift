@@ -46,7 +46,7 @@ public enum OfflineGlassLayoutPlanning {
     let source = request.inspection
     let frame = source.visibleFrame
     guard !request.targetIDs.isEmpty,
-      request.targetIDs.count <= SemanticGlassLayoutPlanner.maximumTargets
+      request.targetIDs.count <= ImportedGlassLayoutPlanning.maximumChanges
     else {
       throw GlassLayoutPlanningError.invalidTargetCount
     }
