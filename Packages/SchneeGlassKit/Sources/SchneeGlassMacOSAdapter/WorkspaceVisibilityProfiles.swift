@@ -58,7 +58,7 @@ public final class WorkspaceVisibilityProfiles {
 
   /// A blank name restores the localized numbered slot label.
   /// Names are display-only; membership and slot identity never change.
-  public func rename(_ slot: WorkspaceVisibilityProfileSlot, to input: String) -> Bool {
+  public func setDisplayName(_ slot: WorkspaceVisibilityProfileSlot, to input: String) -> Bool {
     guard let value = Self.normalizedName(input) else {
       return false
     }
