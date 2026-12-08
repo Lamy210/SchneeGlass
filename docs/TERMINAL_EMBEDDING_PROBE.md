@@ -14,3 +14,11 @@ Terminal Sandbox Feasibility runs the isolated probe on macOS 15 and 26 when the
 Run 47657419355: macOS 15.8.2 / Xcode 16.4 and macOS 26.7.2 / Xcode 26.6 both compiled and signed the standalone executable, but its execution terminated with SIGTRAP (exit 133) without a PTY result. Root cause is unknown. This is not evidence that openpty is denied or supported. Retry with a conventional temporary .app bundle, distinct CFBundleIdentifier and matching signing identifier, unchanged application entitlements, and fixed stderr stage markers before entitlement inspection and after PTY allocation. Do not infer success from signing or suppress a nonzero exit. No production application or permissions changed. The diagnostic bundle may create its own sandbox container; it does not reuse the product's identifier or state.
 
 References: https://developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle and https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox .
+
+## Bidirectional raw-mode follow-up
+
+The isolated probe attempts fixed slave-to-master and master-to-slave byte transfers after setting the private PTY to raw mode, each with the existing bounded poll deadline. Both stage markers and PASS are required; no shell, child process, network, product target or entitlement changes. This is still a synthetic device test, not interactive terminal feasibility. Previous successful CI applies to the old one-way probe only. Next separate gate: fixed signed child process with timeout/reap and explicit inherited-descriptor checks.
+
+## Bidirectional CI observation — 2026-12-08 JST
+
+Run [47930831097](https://github.com/Lamy210/SchneeGlass/actions/runs/47930831097) failed on macOS 15 and 26. Both compiled, verified the signature and runtime sandbox entitlement, and allocated a PTY, then returned descriptorSetupFailed(1) and exit 1. The original shared error did not distinguish fcntl, tcgetattr, or tcsetattr; errno 1 is EPERM, but its exact source and reason are not yet established. No input/output roundtrip was reported. The follow-up separates those operations and records fixed stage markers. Keep the bidirectional gate failing if any required syscall fails. Do not relax sandbox or fall back to claiming interactive support. External Terminal remains the supported path.
