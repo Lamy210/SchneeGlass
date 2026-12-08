@@ -28,3 +28,23 @@ func selectedWallpaperReaderRejectsNonFileURLAndReadsBoundedFixture() async thro
     try await reader.read(file)
   }
 }
+
+@Test
+func selectedWallpaperReaderChecksEmptyDirectoryAndExactLimit() async throws {
+  let reader = SelectedWallpaperReader()
+  let root = FileManager.default.temporaryDirectory
+    .appendingPathComponent("wallpaper-boundary-\(UUID().uuidString)", isDirectory: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+  await #expect(throws: SelectedWallpaperReadError.notRegularFile) {
+    try await reader.read(root)
+  }
+  let file = root.appendingPathComponent("fixture.png")
+  try Data().write(to: file)
+  await #expect(throws: SelectedWallpaperReadError.sizeLimit) {
+    try await reader.read(file)
+  }
+  let data = Data(count: WallpaperImageNormalizer.maximumInputBytes)
+  try data.write(to: file)
+  #expect(try await reader.read(file) == data)
+}
