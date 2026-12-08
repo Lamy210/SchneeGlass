@@ -6,10 +6,12 @@ import Testing
 @Test
 func builtInAppearancePresetsUseExistingSupportedValues() {
   #expect(DesktopGlassAppearancePreset.allCases.count == 5)
-  #expect(DesktopGlassAppearancePreset.allCases.map(\.material) == [
-    .regular, .auroraGradient, .midnightGradient, .roseGradient, .solid,
-  ])
-  #expect(DesktopGlassAppearancePreset.allCases.map(\.opacity) == [
-    .eighty, .ninety, .ninety, .ninety, .full,
-  ])
+  #expect(
+    DesktopGlassAppearancePreset.allCases.map(\.material) == [
+      .regular, .auroraGradient, .midnightGradient, .roseGradient, .solid,
+    ])
+  #expect(
+    DesktopGlassAppearancePreset.allCases.map(\.opacity) == [
+      .eighty, .ninety, .ninety, .ninety, .full,
+    ])
 }
