@@ -8,6 +8,7 @@ public final class DesktopGlassWindowPreferences {
   private let opacityKey: String
   private let backgroundMaterialKey: String
   private let wallpaperAssetKey: String
+  private let wallpaperFitKey: String
   private let compactFileTilesKey: String
   private let fileSortKey: String
   private let foldersFirstKey: String
@@ -23,7 +24,8 @@ public final class DesktopGlassWindowPreferences {
     fileSortKey: String = "desktopGlass.fileSortByID.v1",
     foldersFirstKey: String = "desktopGlass.foldersFirstIDs.v1",
     listDisplayKey: String = "desktopGlass.listDisplayIDs.v1",
-    wallpaperAssetKey: String = "desktopGlass.wallpaperAssetByID.v1"
+    wallpaperAssetKey: String = "desktopGlass.wallpaperAssetByID.v1",
+    wallpaperFitKey: String = "desktopGlass.wallpaperFitIDs.v1"
   ) {
     self.defaults = defaults
     self.lockedPositionKey = lockedPositionKey
@@ -35,6 +37,7 @@ public final class DesktopGlassWindowPreferences {
     self.foldersFirstKey = foldersFirstKey
     self.listDisplayKey = listDisplayKey
     self.wallpaperAssetKey = wallpaperAssetKey
+    self.wallpaperFitKey = wallpaperFitKey
   }
 
   public func isPositionLocked(for glassID: GlassID) -> Bool {
@@ -235,6 +238,20 @@ public final class DesktopGlassWindowPreferences {
     persist(glassIDs, forKey: listDisplayKey)
   }
 
+  public func wallpaperScaling(for glassID: GlassID) -> GlassWallpaperScaling {
+    storedGlassIDs(forKey: wallpaperFitKey).contains(glassID.rawValue) ? .fit : .fill
+  }
+
+  public func setWallpaperScaling(_ scaling: GlassWallpaperScaling, for glassID: GlassID) {
+    var ids = storedGlassIDs(forKey: wallpaperFitKey)
+    if scaling == .fit {
+      ids.insert(glassID.rawValue)
+    } else {
+      ids.remove(glassID.rawValue)
+    }
+    persist(ids, forKey: wallpaperFitKey)
+  }
+
   public static let maximumWallpaperReferences = 4
 
   public func wallpaperAssetIDs() -> [GlassID: UUID] {
@@ -284,6 +301,7 @@ public final class DesktopGlassWindowPreferences {
       persistWallpaperReferences(references)
     }
     let retainedIDs = Set(glassIDs.map(\.rawValue))
+    persist(storedGlassIDs(forKey: wallpaperFitKey).intersection(retainedIDs), forKey: wallpaperFitKey)
 
     persist(
       lockedPositionIDs().intersection(retainedIDs),

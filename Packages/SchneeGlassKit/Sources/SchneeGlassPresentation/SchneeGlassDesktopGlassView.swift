@@ -15,6 +15,7 @@ public struct SchneeGlassDesktopGlassView: View {
   private let backgroundMaterial: GlassBackgroundMaterial
   private let backgroundOpacity: Double
   private let wallpaperImage: NSImage?
+  private let wallpaperScaling: GlassWallpaperScaling
   private let persistedDisplayMode: GlassFileDisplayMode?
   private let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
 
@@ -27,6 +28,7 @@ public struct SchneeGlassDesktopGlassView: View {
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
     wallpaperImage: NSImage? = nil,
+    wallpaperScaling: GlassWallpaperScaling = .fill,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil
   ) {
@@ -38,6 +40,7 @@ public struct SchneeGlassDesktopGlassView: View {
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
     self.wallpaperImage = wallpaperImage
+    self.wallpaperScaling = wallpaperScaling
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
   }
@@ -53,6 +56,7 @@ public struct SchneeGlassDesktopGlassView: View {
           backgroundMaterial: backgroundMaterial,
           backgroundOpacity: backgroundOpacity,
           wallpaperImage: wallpaperImage,
+        wallpaperScaling: wallpaperScaling,
           persistedDisplayMode: persistedDisplayMode,
           onDisplayModeChange: onDisplayModeChange,
           canChangeDisplayMode: model.hasAuthoritativeConfigurationSnapshot
@@ -119,6 +123,7 @@ struct DesktopGlassSurface: View {
   let backgroundMaterial: GlassBackgroundMaterial
   let backgroundOpacity: Double
   let wallpaperImage: NSImage?
+  let wallpaperScaling: GlassWallpaperScaling
   let persistedDisplayMode: GlassFileDisplayMode?
   let onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)?
   let canChangeDisplayMode: Bool
@@ -158,6 +163,7 @@ struct DesktopGlassSurface: View {
     backgroundMaterial: GlassBackgroundMaterial = .regular,
     backgroundOpacity: Double = 1,
     wallpaperImage: NSImage? = nil,
+    wallpaperScaling: GlassWallpaperScaling = .fill,
     persistedDisplayMode: GlassFileDisplayMode? = nil,
     onDisplayModeChange: (@MainActor (GlassFileDisplayMode) -> Void)? = nil,
     canChangeDisplayMode: Bool = true,
@@ -181,6 +187,7 @@ struct DesktopGlassSurface: View {
     self.backgroundMaterial = backgroundMaterial
     self.backgroundOpacity = backgroundOpacity
     self.wallpaperImage = wallpaperImage
+    self.wallpaperScaling = wallpaperScaling
     self.persistedDisplayMode = persistedDisplayMode
     self.onDisplayModeChange = onDisplayModeChange
     self.canChangeDisplayMode = canChangeDisplayMode
@@ -216,6 +223,7 @@ struct DesktopGlassSurface: View {
       DesktopGlassBackgroundModifier(
         material: backgroundMaterial,
         wallpaperImage: wallpaperImage,
+          wallpaperScaling: wallpaperScaling,
         opacity: effectiveBackgroundOpacity,
         reduceTransparency: reduceTransparency
       )
@@ -863,6 +871,7 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   let material: GlassBackgroundMaterial
   let wallpaperImage: NSImage?
+  let wallpaperScaling: GlassWallpaperScaling
   let opacity: Double
   let reduceTransparency: Bool
 
@@ -903,8 +912,13 @@ private struct DesktopGlassBackgroundModifier: ViewModifier {
         GeometryReader { geometry in
           Image(nsImage: wallpaperImage)
             .resizable()
-            .scaledToFill()
+            .aspectRatio(contentMode: wallpaperScaling == .fit ? .fit : .fill)
             .frame(width: geometry.size.width, height: geometry.size.height)
+            .background {
+              if wallpaperScaling == .fit {
+                Color(nsColor: .windowBackgroundColor)
+              }
+            }
             .clipped()
             .overlay((colorScheme == .dark ? Color.black : Color.white).opacity(0.55))
             .opacity(opacity)

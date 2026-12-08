@@ -387,3 +387,6 @@
 "workspaceLayoutSplit" = "Split";
 "workspacePrimaryGlass" = "Primary Glass";
 "workspaceSecondaryGlass" = "Secondary Glass";
+"panelWallpaperScaling" = "Wallpaper scaling";
+"panelWallpaperFit" = "Fit entire image";
+"panelWallpaperFill" = "Fill background";
