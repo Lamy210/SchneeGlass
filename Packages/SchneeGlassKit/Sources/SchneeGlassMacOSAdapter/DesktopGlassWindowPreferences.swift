@@ -121,6 +121,23 @@ public final class DesktopGlassWindowPreferences {
     persistBackgroundMaterials(stored)
   }
 
+  /// Opacity-only changes preserve the current wallpaper reference. Changing
+  /// the material explicitly replaces it; the caller clears any in-memory image.
+  @discardableResult
+  public func applyAppearanceSelection(
+    material: GlassBackgroundMaterial, opacity: DesktopGlassOpacityPreset, for glassID: GlassID
+  ) -> Bool {
+    let replacesWallpaper = backgroundMaterial(for: glassID) != material
+    if replacesWallpaper {
+      setWallpaperAssetID(nil, for: glassID)
+      setBackgroundMaterial(material, for: glassID)
+    }
+    if opacityPreset(for: glassID) != opacity {
+      setOpacityPreset(opacity, for: glassID)
+    }
+    return replacesWallpaper
+  }
+
   public func removeBackgroundMaterial(for glassID: GlassID) {
     var stored = storedBackgroundMaterials()
     guard stored.removeValue(forKey: glassID.rawValue.uuidString) != nil else {
