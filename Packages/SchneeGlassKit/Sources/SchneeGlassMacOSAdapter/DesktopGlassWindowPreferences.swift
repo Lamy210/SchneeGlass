@@ -301,7 +301,8 @@ public final class DesktopGlassWindowPreferences {
       persistWallpaperReferences(references)
     }
     let retainedIDs = Set(glassIDs.map(\.rawValue))
-    persist(storedGlassIDs(forKey: wallpaperFitKey).intersection(retainedIDs), forKey: wallpaperFitKey)
+    persist(
+      storedGlassIDs(forKey: wallpaperFitKey).intersection(retainedIDs), forKey: wallpaperFitKey)
 
     persist(
       lockedPositionIDs().intersection(retainedIDs),
