@@ -381,4 +381,9 @@
 "menuRestoreVisibilityProfile" = "表示状態を復元";
 "menuVisibilityProfileDetail" = "現在表示中のGlassをこのスロットに保存しますか？ファイルや配置は変更されません。";
 "menuVisibilityProfileUnavailable" = "利用可能なプロファイルがないか、Glassが操作中です。「すべて表示」で復旧できます。";
-
+"workspaceLayoutMode" = "ワークスペース表示";
+"workspaceLayoutList" = "一覧";
+"workspaceLayoutTabs" = "タブ";
+"workspaceLayoutSplit" = "分割";
+"workspacePrimaryGlass" = "メインGlass";
+"workspaceSecondaryGlass" = "サブGlass";
