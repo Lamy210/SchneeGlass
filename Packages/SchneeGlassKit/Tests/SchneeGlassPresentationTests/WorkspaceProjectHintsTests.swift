@@ -45,9 +45,10 @@ func projectHintsRecognizeAdditionalDirectChildEcosystems() {
     ("Gemfile", .regular), ("Fixture.sln", .regular), ("Fixture.csproj", .regular),
     ("global.json", .regular),
   ])
-  #expect(WorkspaceProjectHint.detect(in: snapshot) == [
-    .typescript, .deno, .flutterDart, .ruby, .dotnet,
-  ])
+  #expect(
+    WorkspaceProjectHint.detect(in: snapshot) == [
+      .typescript, .deno, .flutterDart, .ruby, .dotnet,
+    ])
   let ignored = projectSnapshot([
     ("tsconfig.json", .symbolicLink), ("deno.json", .directory),
     ("nested/Fixture.csproj", .regular), ("Gemfile", .alias), ("Fixture.SLN", .regular),
