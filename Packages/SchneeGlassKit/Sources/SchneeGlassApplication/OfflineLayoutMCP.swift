@@ -188,9 +188,12 @@ public struct OfflineLayoutMCP {
           "inspection": inspection,
           "targetIDs": [
             "type": "array", "items": ["type": "string", "format": "uuid"],
-            "minItems": 1, "maxItems": 64,
+            "minItems": 1, "maxItems": ImportedGlassLayoutPlanning.maximumChanges,
           ],
-          "columns": ["type": "integer", "minimum": 1, "maximum": 64],
+          "columns": [
+            "type": "integer", "minimum": 1,
+            "maximum": ImportedGlassLayoutPlanning.maximumChanges,
+          ],
           "margin": ["type": "number", "minimum": 0],
           "gap": ["type": "number", "minimum": 0],
         ],
