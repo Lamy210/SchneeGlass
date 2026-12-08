@@ -387,3 +387,5 @@
 "workspaceLayoutSplit" = "Split";
 "workspacePrimaryGlass" = "Primary Glass";
 "workspaceSecondaryGlass" = "Secondary Glass";
+"menuRenameVisibilityProfile" = "Rename profile";
+"menuVisibilityProfileNameDetail" = "Use up to 48 characters and 192 UTF-8 bytes. Leave blank to restore the numbered slot name.";

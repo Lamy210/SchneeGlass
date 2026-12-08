@@ -182,11 +182,13 @@ private struct SchneeGlassMenuBarBootstrapContent: View {
 
 private struct SchneeGlassMenuBarContent: View {
   @Environment(\.locale) private var locale
+  @State private var profileNameRevision = 0
   let model: SchneeGlassWorkspaceModel
   let panelCoordinator: DesktopGlassPanelCoordinator
 
   var body: some View {
     let labels = GlassMenuLabels.make(for: model.glasses, locale: locale)
+    let _ = profileNameRevision
 
     Button(SchneeGlassMenuText.addGlass.resolve(locale: locale)) {
       Task {
@@ -232,8 +234,9 @@ private struct SchneeGlassMenuBarContent: View {
     Menu(SchneeGlassMenuText.visibilityProfiles.resolve(locale: locale)) {
       ForEach(WorkspaceVisibilityProfileSlot.allCases, id: \.rawValue) { slot in
         Menu(
-          SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
-            + " " + String(slot.rawValue)
+          panelCoordinator.visibilityProfileName(slot)
+            ?? (SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
+              + " " + String(slot.rawValue))
         ) {
           Button(SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)) {
             let confirmation = NSAlert()
@@ -248,6 +251,32 @@ private struct SchneeGlassMenuBarContent: View {
               return
             }
             if !panelCoordinator.saveVisibilityProfile(slot) {
+              presentResetFailure(
+                message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
+                locale: locale)
+            }
+          }
+          Button(SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale)) {
+            let alert = NSAlert()
+            alert.messageText = SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale)
+            alert.informativeText = SchneeGlassMenuText.visibilityProfileNameDetail.resolve(
+              locale: locale)
+            let field = NSTextField(
+              string: panelCoordinator.visibilityProfileName(slot) ?? "")
+            field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+            field.setAccessibilityLabel(
+              SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale))
+            alert.accessoryView = field
+            alert.window.initialFirstResponder = field
+            alert.addButton(
+              withTitle: SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale))
+            alert.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+            guard alert.runModal() == .alertFirstButtonReturn else {
+              return
+            }
+            if panelCoordinator.renameVisibilityProfile(slot, to: field.stringValue) {
+              profileNameRevision &+= 1
+            } else {
               presentResetFailure(
                 message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
                 locale: locale)
