@@ -49,7 +49,8 @@ func sessionShelfRejectsUnidentifiedNestedAndAmbiguousItems() throws {
   var shelf = SessionShelf()
   let glass = GlassID()
   let candidates = [
-    shelfItem("no-id.txt", resource: nil), shelfItem("nested/fixture.txt"),
+    shelfItem("no-id.txt", resource: nil), shelfItem("empty-id.txt", resource: ""),
+    shelfItem("nested/fixture.txt"),
     shelfItem("link", kind: .symbolicLink), shelfItem("alias", kind: .alias),
   ]
   for item in candidates {
@@ -64,6 +65,15 @@ func sessionShelfRejectsUnidentifiedNestedAndAmbiguousItems() throws {
   #expect(throws: SessionShelfError.unavailableItem) {
     try shelf.pin(
       glassID: glass, itemID: valid.id, snapshot: shelfSnapshot([valid], rootResource: nil))
+  }
+  #expect(throws: SessionShelfError.unavailableItem) {
+    try shelf.pin(
+      glassID: glass, itemID: valid.id, snapshot: shelfSnapshot([valid], rootResource: ""))
+  }
+  let conflicting = shelfItem("fixture.txt", resource: "another-file")
+  #expect(throws: SessionShelfError.unavailableItem) {
+    try shelf.pin(
+      glassID: glass, itemID: valid.id, snapshot: shelfSnapshot([valid, conflicting]))
   }
   #expect(shelf.references.isEmpty)
 }

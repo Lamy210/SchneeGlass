@@ -26,8 +26,9 @@ public struct SessionShelf: Sendable {
   public mutating func pin(
     glassID: GlassID, itemID: FileIdentity, snapshot: FolderSnapshot
   ) throws {
-    guard snapshot.folderIdentity.resourceIdentifier != nil,
-      itemID.resourceIdentifier != nil,
+    guard let folderResource = snapshot.folderIdentity.resourceIdentifier, !folderResource.isEmpty,
+      let itemResource = itemID.resourceIdentifier, !itemResource.isEmpty,
+      snapshot.folderIdentity.standardizedURL.isFileURL, itemID.standardizedURL.isFileURL,
       Self.match(itemID, in: snapshot) != nil
     else {
       throw SessionShelfError.unavailableItem
@@ -66,8 +67,10 @@ public struct SessionShelf: Sendable {
   }
 
   private static func match(_ id: FileIdentity, in snapshot: FolderSnapshot) -> GlassItem? {
-    let candidates = snapshot.items.filter { $0.id == id }
-    guard candidates.count == 1, let item = candidates.first,
+    let candidates = snapshot.items.filter {
+      $0.url.isFileURL && $0.url.standardizedFileURL.path == id.standardizedURL.path
+    }
+    guard candidates.count == 1, let item = candidates.first, item.id == id,
       item.kind == .regular || item.kind == .directory,
       item.url.isFileURL, item.url.standardizedFileURL == id.standardizedURL,
       item.url.standardizedFileURL.deletingLastPathComponent()

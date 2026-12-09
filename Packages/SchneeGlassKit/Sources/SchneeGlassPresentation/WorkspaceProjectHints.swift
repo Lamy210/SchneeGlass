@@ -6,6 +6,11 @@ import Foundation
 enum WorkspaceProjectHint: String, CaseIterable, Hashable {
   case git = "Git (.git)"
   case node = "Node.js (package.json)"
+  case typescript = "TypeScript (tsconfig.json)"
+  case deno = "Deno (deno.json)"
+  case flutterDart = "Dart / Flutter (pubspec.yaml)"
+  case ruby = "Ruby (Gemfile)"
+  case dotnet = ".NET (global.json / *.sln / *.csproj)"
   case swift = "Swift (Package.swift)"
   case rust = "Rust (Cargo.toml)"
   case python = "Python (pyproject.toml)"
@@ -35,6 +40,11 @@ enum WorkspaceProjectHint: String, CaseIterable, Hashable {
       }
       switch name {
       case "package.json": hints.insert(.node)
+      case "tsconfig.json": hints.insert(.typescript)
+      case "deno.json", "deno.jsonc": hints.insert(.deno)
+      case "pubspec.yaml": hints.insert(.flutterDart)
+      case "Gemfile": hints.insert(.ruby)
+      case "global.json": hints.insert(.dotnet)
       case "Package.swift": hints.insert(.swift)
       case "Cargo.toml": hints.insert(.rust)
       case "pyproject.toml": hints.insert(.python)
@@ -44,7 +54,10 @@ enum WorkspaceProjectHint: String, CaseIterable, Hashable {
       case "pom.xml": hints.insert(.maven)
       case "build.gradle", "build.gradle.kts": hints.insert(.gradle)
       case "Dockerfile": hints.insert(.docker)
-      default: break
+      default:
+        if name.hasSuffix(".sln") || name.hasSuffix(".csproj") {
+          hints.insert(.dotnet)
+        }
       }
     }
     return allCases.filter { hints.contains($0) }
