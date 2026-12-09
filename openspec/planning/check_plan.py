@@ -58,7 +58,9 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
     if matrix != expected_matrix:
         errors.append("dependency matrix mismatch")
     if len(scenarios) != len(set(scenarios)) or len(accepted) != len(set(accepted)) or set(scenarios) != set(accepted):
-        errors.append("scenario/acceptance mismatch")
+        missing = sorted(set(scenarios) - set(accepted))
+        extra = sorted(set(accepted) - set(scenarios))
+        errors.append(f"scenario/acceptance mismatch: missing={missing}, extra={extra}, duplicates={len(accepted) - len(set(accepted))}")
     for cid, rid in {(rid.rsplit("-", 1)[0].lower(), s.rsplit("-S", 1)[0]) for rid, s in scenarios}:
         if cid not in tasks or rid not in tasks[cid]:
             errors.append("requirement missing from tasks: " + rid)
@@ -83,6 +85,27 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
         if target and target not in index:
             errors.append("unknown feature target: " + fid)
     return errors
+
+def parse_acceptance(text):
+    """Parse the canonical acceptance table, ignoring only its header and separator."""
+    accepted = []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells == ["Requirement", "Scenario", "状態"]:
+            continue
+        if len(cells) == 3 and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+            continue
+        if len(cells) != 3:
+            raise ValueError("invalid acceptance row: " + line)
+        rid, sid, status = cells
+        if (not re.fullmatch(r"[A-Z][A-Z0-9-]*-\d{2}", rid)
+                or not re.fullmatch(re.escape(rid) + r"-S\d{2}", sid)
+                or status not in ("NOT RUN", "PASS", "FAIL", "N/A")):
+            raise ValueError("invalid acceptance row: " + line)
+        accepted.append((rid, sid))
+    return accepted
 
 def load():
     graph = json.loads((PLAN / "CHANGE_GRAPH.json").read_text())
@@ -111,7 +134,7 @@ def load():
                 if not ss or any(not re.fullmatch(re.escape(rid) + r"-S\d{2}", s) for s in ss):
                     raise ValueError("bad scenario id " + rid)
                 scenarios.extend((rid, s) for s in ss)
-    accepted = re.findall(r"^\| ([A-Z0-9-]+) \| ([A-Z0-9-]+) \| [^|]+ \|$", (PLAN / "ACCEPTANCE_MATRIX.md").read_text(), flags=re.M)
+    accepted = parse_acceptance((PLAN / "ACCEPTANCE_MATRIX.md").read_text())
     catalog = []
     for m in re.finditer(r"^\| ([A-Z]+-\d+) \| [^|]+ \| [^|]+ \| (.*?) \|$", (PLAN / "FEATURE_CATALOG.md").read_text(), flags=re.M):
         match = re.match(r"([a-z][a-z0-9-]+)（候補", m[2])
@@ -129,6 +152,17 @@ def load():
 def self_test(data):
     import copy
     graph, active, scenarios, accepted, catalog, matrix, tasks = data
+    example = ("EXAMPLE-01", "EXAMPLE-01-S01")
+    table = "| Requirement | Scenario | 状態 |\n| --- | --- | --- |\n| EXAMPLE-01 | EXAMPLE-01-S01 | NOT RUN |\n"
+    if parse_acceptance(table) != [example]:
+        raise AssertionError("acceptance separator regression")
+    for invalid in ("| EXAMPLE-01 | OTHER-01-S01 | NOT RUN |", "| --- | EXAMPLE-01-S01 | NOT RUN |", "| EXAMPLE-01 | EXAMPLE-01-S01 | bogus |"):
+        try:
+            parse_acceptance(table + invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid acceptance row unexpectedly parsed")
     def expect(label, mutated, expected):
         if not any(expected in error for error in verify(*mutated)):
             raise AssertionError("negative fixture did not fail: " + label)
@@ -151,7 +185,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     self_test(data)
-    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 negative controls")
+    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 negative controls + acceptance parser regression fixtures")
     return 0
 
 if __name__ == "__main__":
