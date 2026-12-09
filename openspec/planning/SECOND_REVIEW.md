@@ -15,3 +15,7 @@
 | P2 hooks非干渉と順序の誤解 | 独立deadline、出力/exit非干渉、順序不能時Unknown |
 | P2 使用量集計と欠損 | epoch/scope/計測由来・Unknown |
 未解決: 実際のtransport/peer API、Git adapter、schema ADR、全384機能の個別実装照合、各予算実測・native QAは未検証。製品実装のGOではない。
+
+## 検証・統合の追記
+- e26724f8 のCI失敗は Markdown区切り行を受入条件として誤認識したもの。3cfdff2d で厳格な行parser、正常/不正行fixture、差分診断を追加。OpenSpec Validation run 48372733821 は26変更・169シナリオ・384旧IDの整合性チェックと公式strict 27件、正常/異常fixtureに成功。
+- main fa2b761d は #685 pure multi-display planner と #688 direct-child marker hints を統合済み。これらは native multi-display apply や実際の Git status を実装した証拠ではない。元の設計baseline SHAは保持し、実装開始時の照合対象へ追加。統合HEADのCIと採用レビューは別途確認。
