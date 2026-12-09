@@ -1,19 +1,17 @@
 schema: spec-driven
 context: |
   SchneeGlass: Swift 6 / SwiftUI / AppKit / macOS 15+ / local-first.
-  Read AGENTS.md, ARCHITECTURE.md, SECURITY.md, DEPENDENCIES.md, RELEASE.md
-  and applicable ADRs first. Existing ADRs and release gates take precedence.
-  No user-owned Move/Rename/Delete/Replace, silent overwrite, Full Disk Access,
-  Accessibility permission, private APIs, unauthorized network or shell execution.
-  Domain is pure; UI state MainActor; shared mutable service actor.
-  Every change requires scoped success/failure/recovery/privacy/accessibility evidence.
-  Proposed specifications do not authorize implementation or permission expansion.
+  AGENTS.md, ARCHITECTURE.md, SECURITY.md, RELEASE.md, DEPENDENCIES.md, 採用済みADRが安全性の正本。
+  openspec/planning/README.md の開始条件・決定状態・依存関係を確認する。
+  user-owned Move/Rename/Delete/Replace、silent overwrite、Full Disk Access、Accessibility permission、
+  private API、無承認network/shellは禁止。Domain純粋、UI MainActor、共有mutable service actor。
+  提案のmergeはADR採用や権限付与を意味しない。
 rules:
   proposal:
-    - Identify existing PRs, ADR conflicts, dependencies, and explicit exclusions.
+    - 一変更一責務、既存PR、依存、除外、開始条件を明記。
   specs:
-    - Distinguish observed state from unknown or unsupported; use testable scenarios.
+    - SHALL/MUSTと正常・失敗・境界の独立した観測可能なscenarioを記述。
   design:
-    - Identify authority, failure modes, bounded resources, migration and rollback.
+    - authority、failure、予算、migration、rollback、GO/NO-GOを定義。
   tasks:
-    - Keep all unverified tasks unchecked; require exact-head CI and native QA as applicable.
+    - 実証済みのみ完了。exact-head CI、該当native QA、証跡を記録。
