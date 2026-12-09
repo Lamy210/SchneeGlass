@@ -4,3 +4,5 @@ Three independent persistent slots capture visible Glass IDs only. Save is expli
 ## Named visibility slots
 
 The three stable numbered slots may have user-defined display labels (48 characters / 192 UTF-8 bytes; control/newline characters rejected). Blank resets the localized number. Labels use separate local preference keys; old slot membership arrays are unchanged, no migration or source names are inferred, and duplicate labels do not merge slots. Save/restore still address fixed IDs, not names. Names are not exported/logged. This is not full geometry/layout persistence or dynamic profile creation. Native menu refresh, focus, long Japanese label, Cancel and restart QA remain required.
+
+Named slots retain the localized slot number even when two names match. Malformed non-string stored values are unavailable, not coerced into labels.

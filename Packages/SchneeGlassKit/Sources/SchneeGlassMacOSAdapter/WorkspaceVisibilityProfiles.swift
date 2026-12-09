@@ -48,7 +48,7 @@ public final class WorkspaceVisibilityProfiles {
   }
 
   public func name(_ slot: WorkspaceVisibilityProfileSlot) -> String? {
-    guard let value = defaults.string(forKey: nameKey(slot)),
+    guard let value = defaults.object(forKey: nameKey(slot)) as? String,
       let normalized = Self.normalizedName(value), !normalized.isEmpty
     else {
       return nil

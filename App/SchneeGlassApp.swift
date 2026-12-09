@@ -234,9 +234,9 @@ private struct SchneeGlassMenuBarContent: View {
     Menu(SchneeGlassMenuText.visibilityProfiles.resolve(locale: locale)) {
       ForEach(WorkspaceVisibilityProfileSlot.allCases, id: \.rawValue) { slot in
         Menu(
-          panelCoordinator.visibilityProfileName(slot)
-            ?? (SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
-              + " " + String(slot.rawValue))
+          SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
+            + " " + String(slot.rawValue)
+            + (panelCoordinator.visibilityProfileName(slot).map { " — " + $0 } ?? "")
         ) {
           Button(SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)) {
             let confirmation = NSAlert()

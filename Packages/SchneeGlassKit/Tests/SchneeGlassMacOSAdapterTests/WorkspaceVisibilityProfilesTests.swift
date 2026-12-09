@@ -86,4 +86,8 @@ func visibilityProfileNamesAreBoundedAndIndependentOfMembership() throws {
   #expect(restored.load(.first) == [id])
   defaults.set("bad\nname", forKey: "desktopGlass.visibilityProfile.v1.name.2")
   #expect(restored.name(.second) == nil)
+  defaults.set(42, forKey: "desktopGlass.visibilityProfile.v1.name.2")
+  #expect(restored.name(.second) == nil)
+  defaults.set(["invalid"], forKey: "desktopGlass.visibilityProfile.v1.name.3")
+  #expect(restored.name(.third) == nil)
 }
