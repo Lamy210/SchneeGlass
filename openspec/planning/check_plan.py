@@ -65,6 +65,20 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
     feature_ids = [fid for fid, _ in catalog]
     if len(feature_ids) != len(set(feature_ids)):
         errors.append("duplicate feature id")
+    # Fixed legacy inventory; future features belong to a separate extension catalog.
+    counts = {
+        "CORE": 12, "WIN": 20, "AP": 24, "FILE": 27, "GLASS": 20,
+        "WS": 16, "RULE": 16, "AI": 22, "DEV": 14, "UX": 18,
+        "SEC": 16, "PERF": 18, "EXT": 8, "GIT": 15, "GF": 10,
+        "WT": 15, "SCM": 16, "AG": 15, "AT": 12, "CTX": 10,
+        "USG": 12, "TEAM": 10, "CFG": 14, "WF": 14, "RES": 10,
+    }
+    expected_features = {
+        f"{prefix}-{i:02d}" for prefix, count in counts.items()
+        for i in range(1, count + 1)
+    }
+    if set(feature_ids) != expected_features:
+        errors.append("legacy feature id set mismatch")
     for fid, target in catalog:
         if target and target not in index:
             errors.append("unknown feature target: " + fid)
@@ -73,7 +87,7 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
 def load():
     graph = json.loads((PLAN / "CHANGE_GRAPH.json").read_text())
     active = {p.name for p in (ROOT / "changes").iterdir() if p.is_dir() and p.name != "archive"}
-    scenarios, tasks = [], {}
+    scenarios, tasks, seen_requirements = [], {}, set()
     for cid in sorted(active):
         folder = ROOT / "changes" / cid
         for name in (".openspec.yaml", "proposal.md", "design.md", "tasks.md"):
@@ -88,6 +102,9 @@ def load():
             parts = re.split(r"^### Requirement: (\S+).*?$", text, flags=re.M)
             for i in range(1, len(parts), 2):
                 rid = parts[i]
+                if rid in seen_requirements:
+                    raise ValueError("duplicate requirement id " + rid)
+                seen_requirements.add(rid)
                 if not re.fullmatch(re.escape(cid.upper()) + r"-\d{2}", rid):
                     raise ValueError("bad requirement id " + rid)
                 ss = re.findall(r"^#### Scenario: (\S+)$", parts[i+1], flags=re.M)
@@ -124,6 +141,8 @@ def self_test(data):
     expect("missing acceptance", (graph,active,scenarios,accepted[:-1],catalog,matrix,tasks), "scenario/acceptance mismatch")
     expect("duplicate feature", (graph,active,scenarios,accepted,catalog+[catalog[0]],matrix,tasks), "duplicate feature id")
     expect("stale matrix", (graph,active,scenarios,accepted,catalog,{},tasks), "dependency matrix mismatch")
+    expect("substituted legacy id", (graph,active,scenarios,accepted,[("CORE-99",None)]+catalog[1:],matrix,tasks), "legacy feature id set mismatch")
+    expect("missing task", (graph,active,scenarios,accepted,catalog,matrix,{}), "requirement missing from tasks")
 
 def main():
     data = load()
@@ -132,7 +151,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     self_test(data)
-    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 5 negative controls")
+    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 negative controls")
     return 0
 
 if __name__ == "__main__":
