@@ -59,7 +59,7 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
         errors.append("dependency matrix mismatch")
     if len(scenarios) != len(set(scenarios)) or len(accepted) != len(set(accepted)) or set(scenarios) != set(accepted):
         errors.append("scenario/acceptance mismatch")
-    for cid, rid in {(s.split("-S")[0].rsplit("-", 1)[0].lower(), s.rsplit("-S", 1)[0]) for _, s in scenarios}:
+    for cid, rid in {(rid.rsplit("-", 1)[0].lower(), s.rsplit("-S", 1)[0]) for rid, s in scenarios}:
         if cid not in tasks or rid not in tasks[cid]:
             errors.append("requirement missing from tasks: " + rid)
     feature_ids = [fid for fid, _ in catalog]
