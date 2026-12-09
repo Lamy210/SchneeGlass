@@ -33,9 +33,11 @@ jobs:
           chmod 755 "$tmp/openspec"
           "$tmp/openspec" --version
           "$tmp/openspec" validate --all --strict
-          mkdir -p "$tmp/negative/openspec/specs/invalid"
+          mkdir -p "$tmp/negative/openspec/specs/invalid" "$tmp/negative/openspec/changes"
           printf '%s\n' 'schema: spec-driven' > "$tmp/negative/openspec/config.yaml"
-          printf '%s\n' '# Invalid' '## Purpose' '' 'Negative fixture.' '' '## Requirements' '' '### Requirement: Invalid' 'The system SHALL reject invalid input.' '' '#### Scenario: Missing outcome' '- **WHEN** invalid input is received' > "$tmp/negative/openspec/specs/invalid/spec.md"
+          printf '%s\n' '# Invalid' '## Purpose' '' 'Negative fixture.' '' '## Requirements' '' '### Requirement: Invalid' 'The system SHALL reject invalid input.' '' '#### Scenario: Missing outcome' '- **WHEN** invalid input is received' '- **THEN** the input is rejected' > "$tmp/negative/openspec/specs/invalid/spec.md"
+          (cd "$tmp/negative" && "$tmp/openspec" validate --all --strict)
+          sed -i '/^- \*\*THEN\*\*/d' "$tmp/negative/openspec/specs/invalid/spec.md"
           if (cd "$tmp/negative" && "$tmp/openspec" validate --all --strict); then
             echo 'OpenSpec negative fixture unexpectedly passed' >&2
             exit 1
