@@ -1,5 +1,5 @@
 # 依存関係
-依存なしのPoC/純粋Domainは並行可能。全変更共通: 正本の確認、最新mainとの重複確認、strict検証、既存安全性guard。Baseline/CIの整備は統合前に確認するが純粋な調査を阻害しない。:GOは明示owner判定が必要。
+機械判定の正本は CHANGE_GRAPH.json。表は同じ内容を示す。completedは実装・検証・採用レビュー・main統合の証跡を確認した状態であり、branch/PR作成やCI成功だけではない。owner_goはPoCの完了と対象version/OS/権限を限定したowner承認の両方。状態はこのファイルへの自己申告で承認されない。
 | 変更 | 優先 | 必須依存 |
 | --- | --- | --- |
 | [establish-openspec-baseline](../changes/establish-openspec-baseline/proposal.md) | P0 | なし（共通条件のみ） |
@@ -12,7 +12,7 @@
 | [add-privacy-mode](../changes/add-privacy-mode/proposal.md) | P1 | なし（共通条件のみ） |
 | [optimize-glass-resource-lifecycle](../changes/optimize-glass-resource-lifecycle/proposal.md) | P1 | なし（共通条件のみ） |
 | [introduce-typed-glass-schema](../changes/introduce-typed-glass-schema/proposal.md) | P1 | なし（共通条件のみ） |
-| [add-named-workspace-persistence](../changes/add-named-workspace-persistence/proposal.md) | P2 | introduce-typed-glass-schema, add-display-layout-recovery |
+| [add-named-workspace-persistence](../changes/add-named-workspace-persistence/proposal.md) | P2 | introduce-typed-glass-schema, add-display-layout-recovery, extend-appearance-controls |
 | [add-note-glass](../changes/add-note-glass/proposal.md) | P2 | introduce-typed-glass-schema |
 | [add-session-shelf-glass](../changes/add-session-shelf-glass/proposal.md) | P2 | introduce-typed-glass-schema |
 | [add-smart-glass](../changes/add-smart-glass/proposal.md) | P2 | introduce-typed-glass-schema, add-cross-glass-search |
@@ -27,5 +27,5 @@
 | [add-spec-and-prompt-workflow](../changes/add-spec-and-prompt-workflow/proposal.md) | P2 | introduce-typed-glass-schema |
 | [add-readonly-scm-observation](../changes/add-readonly-scm-observation/proposal.md) | P3 | add-git-status-observation |
 | [evaluate-authenticated-local-ipc](../changes/evaluate-authenticated-local-ipc/proposal.md) | P1 | なし（共通条件のみ） |
-| [add-scoped-live-layout-actions](../changes/add-scoped-live-layout-actions/proposal.md) | P3 | evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery |
-Agent→Gitは必須依存にしない。Worktree紐付けは両adapterが利用可能な場合のみ後続統合。SCMはGitの承認済みrepo identityに依存。Live LayoutはAgent HUD/SCMに依存しない。共有coordinator・schema・localeは直列統合。DAGは作成時に循環チェック済み（公式CLIとは別）。
+| [add-scoped-live-layout-actions](../changes/add-scoped-live-layout-actions/proposal.md) | P3 | evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery, add-privacy-mode |
+共通ゲート: baseline/validationの採用は製品変更のmain統合前に確認。baselineとvalidation自身にはこの共通ゲートを適用しない。隔離調査、synthetic fixture、純粋Domainは先行可。全体のP0公開条件は独立。Agent観測はGit/Liveに依存しない。明示Worktree紐付けとDeveloper合成ビューは後続変更（両adapter必要）。外観の個別設定は既存ストアのみ、複数ストアをまたぐ一括設定はWorkspace migration採用後。共有Coordinator/locale/schemaは単一integratorが直列統合。

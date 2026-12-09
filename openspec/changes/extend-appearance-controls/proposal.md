@@ -1,7 +1,7 @@
 # 画像・外観設定
 
 ## Why
-#683/#687と重複を除く。画像自体のblur/明暗・角丸・枠線、継承・一括適用はMIGRATION_POLICY準拠。任意背景blurは非保証。
+#683/#687と重複を除く。画像自体のblur/明暗・角丸・枠線、個別設定を先行。継承・一括適用はWorkspace migration採用後の別変更、MIGRATION_POLICY準拠。任意背景blurは非保証。
 
 ## What Changes
 - 画像・外観設定を独立した変更として扱う。優先度 P1。

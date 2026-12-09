@@ -26,3 +26,22 @@ Contextと利用枠は提供元、範囲、時刻と単位を表示し未知値�
 #### Scenario: ADD-AGENT-CONTEXT-AND-USAGE-01-S05
 - **WHEN** PreCompactのみ受信
 - **THEN** 完了を断定しない
+
+### Requirement: ADD-AGENT-CONTEXT-AND-USAGE-02 計測の分離
+metricsはsource epoch、scope、単位、計測時刻に束縛し、異なる意味の値を集計してはならない (SHALL NOT)。
+
+#### Scenario: ADD-AGENT-CONTEXT-AND-USAGE-02-S01
+- **WHEN** 新しいsampleにfieldがない
+- **THEN** Unknownとlast observedを分離
+
+#### Scenario: ADD-AGENT-CONTEXT-AND-USAGE-02-S02
+- **WHEN** 別epochの累積counter
+- **THEN** 差分を算出しない
+
+#### Scenario: ADD-AGENT-CONTEXT-AND-USAGE-02-S03
+- **WHEN** 不正percentや負数
+- **THEN** 拒否
+
+#### Scenario: ADD-AGENT-CONTEXT-AND-USAGE-02-S04
+- **WHEN** account不明の複数quota
+- **THEN** 合算しない

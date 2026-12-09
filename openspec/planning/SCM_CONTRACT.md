@@ -1,2 +1,5 @@
 # SCM観測契約
 初期github.comのみ。Network entitlementとKeychain/host/authの採用ADR・owner承認が必要。read-only最小権限、host固定HTTPS、redirect拒否、remote userinfo/token/pathの秘匿、明示repo binding、bounded page/response/timeout/backoff、credential revokeでcache無効。API不可なら既存の明示外部リンク。GitHub Actions/Checksの対象SHA、観測時刻、head/base SHA、test merge SHAの対応、required check名/提供App、review/ruleset/mergeabilityを別に記録。HEAD成功はHead Passedのみ、base変更や対応不明はIntegration Unverified、現組合せの検証成功だけIntegration Passed。required/review情報が欠損すればUnknown、merge可否はGitHubの最終判断。PR merge/approve/CI rerun操作は禁止。private情報はユーザー許可された対象だけ。403/429/失効/redirect/ページ途中失敗/古いheadをテスト。
+
+## 証跡の整合
+記録キーは provider host + repo identity + PR number + head repo/ref/SHA + base repo/ref/SHA + integration SHA + observation revision。checksは対象SHAとcheck identity（提供App/workflow名等）に束縛。providerがmerge refの現在の組合せを証明しない場合はIntegration Unverified、過去greenを引き継がない。workflow status/conclusionのqueued/in_progress/cancelled/skipped/neutral等は生値を区別し、branch/rulesetのrequired semanticsを取得できない場合はUnknown。レビュー承認やmergeability単独でMergeableを算出しない。ページ途中失敗はPartial、token revokeはprivate cache/表示を無効化し再認証を要求する。host/repoのredirectは辿らない。

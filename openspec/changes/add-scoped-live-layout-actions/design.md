@@ -1,7 +1,7 @@
 # Live layout操作 設計
 
 ## Context
-基準 c6f7c940c1fbe55b2483455052b399d4e64585b2。依存: evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery。
+基準 c6f7c940c1fbe55b2483455052b399d4e64585b2。依存: evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery, add-privacy-mode。
 
 ## Goals / Non-Goals
 初期read/preview/layoutのみ。ADR-0013の30秒/32/one-shotを実際のserialized mutation gateに接続。appearance/Workspace actionは後続独立変更。
@@ -14,3 +14,5 @@
 
 ## Validation and rollout
 依存の完了と必要なGO・ADR承認を確認してから実装。成功・異常・境界・復旧の証跡を記録。 全検証は未実施。
+
+Privacy Modeと共通projectionを必須とする。初期live scopeはlayout only、GUI/clipboardの既存動作と原本保護は維持。

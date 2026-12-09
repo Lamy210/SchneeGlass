@@ -5,7 +5,7 @@
 - [ ] 2.1 既存README/ADR/コードと照合し出典SHAを記録。
 - [ ] 2.2 機能IDの状態と変更先を照合。
 - [ ] 2.3 既存契約を変更する場合はADRとdeltaを同時レビュー。
-- [ ] 2.4 ESTABLISH-OPENSPEC-BASELINE-01 の全scenarioを個別実行し、test/fixture/evidence SHAを対応付ける。
+- [ ] 2.4 ESTABLISH-OPENSPEC-BASELINE-01, ESTABLISH-OPENSPEC-BASELINE-02 の全scenarioを個別実行し、test/fixture/evidence SHAを対応付ける。
 
 ## 3. 完了条件
 - [ ] 3.1 exact-head CI、必要なnative QA/owner判定、未検証・rollback/fallbackの証跡を記録。未実装要件はarchiveしない。

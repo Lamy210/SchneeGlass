@@ -22,3 +22,18 @@ Privacy Mode中は対象Glassの名前、内容、アイコン、プレビュー
 #### Scenario: ADD-PRIVACY-MODE-01-S04
 - **WHEN** 明示解除
 - **THEN** 現在の許可状態で再描画
+
+### Requirement: ADD-PRIVACY-MODE-02 外部投影
+Privacy Modeはアプリ内の所有表示面と初期live/exportの新規外部投影を制限しなければならない (SHALL)。
+
+#### Scenario: ADD-PRIVACY-MODE-02-S01
+- **WHEN** 有効化時に未消費live approvalがある
+- **THEN** 失効
+
+#### Scenario: ADD-PRIVACY-MODE-02-S02
+- **WHEN** 有効化中に新規snapshot/export要求
+- **THEN** 拒否
+
+#### Scenario: ADD-PRIVACY-MODE-02-S03
+- **WHEN** 既に外部へ出た情報がある
+- **THEN** 回収保証なしと明示

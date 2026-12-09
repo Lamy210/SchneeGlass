@@ -14,3 +14,14 @@
 #### Scenario: ESTABLISH-OPENSPEC-BASELINE-01-S02
 - **WHEN** 実装証跡がない
 - **THEN** Baselineを更新せずUnknownと記録
+
+### Requirement: ESTABLISH-OPENSPEC-BASELINE-02 証跡の正本
+機能台帳は個別証跡がない候補をImplementedと表示してはならない (SHALL NOT)。
+
+#### Scenario: ESTABLISH-OPENSPEC-BASELINE-02-S01
+- **WHEN** 候補に既存PRのみがある
+- **THEN** 候補/要照合
+
+#### Scenario: ESTABLISH-OPENSPEC-BASELINE-02-S02
+- **WHEN** 実装・採用spec・テスト証拠が揃う
+- **THEN** review後にImplementedを記録

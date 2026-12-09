@@ -5,7 +5,7 @@ MIGRATION_POLICYの単一authority案を承認後に使用。#684の表示名と
 
 ## What Changes
 - 名前付きWorkspaceを独立した変更として扱う。優先度 P2。
-- 依存: introduce-typed-glass-schema, add-display-layout-recovery。
+- 依存: introduce-typed-glass-schema, add-display-layout-recovery, extend-appearance-controls。
 - 既存安全性・公開契約を変更しない。計画文書のゲートを遵守。
 
 ## Capabilities

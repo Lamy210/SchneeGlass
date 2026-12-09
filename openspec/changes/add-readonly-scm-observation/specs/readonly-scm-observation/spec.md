@@ -26,3 +26,22 @@ PR/CI観測はhead、base、integration SHA、required check、review、観測�
 #### Scenario: ADD-READONLY-SCM-OBSERVATION-01-S05
 - **WHEN** 403/429/redirect
 - **THEN** 通信を停止またはbounded backoffし秘密非出力
+
+### Requirement: ADD-READONLY-SCM-OBSERVATION-02 統合証拠と失効
+SCMは現在のhead/base/integrationの対応とrequired/review情報を区別し、欠損時にマージ許可を断定してはならない (SHALL NOT)。
+
+#### Scenario: ADD-READONLY-SCM-OBSERVATION-02-S01
+- **WHEN** merge SHA対応をproviderが証明しない
+- **THEN** Integration Unverified
+
+#### Scenario: ADD-READONLY-SCM-OBSERVATION-02-S02
+- **WHEN** ページ途中失敗
+- **THEN** Partial
+
+#### Scenario: ADD-READONLY-SCM-OBSERVATION-02-S03
+- **WHEN** token revoke
+- **THEN** private cache/表示を無効化
+
+#### Scenario: ADD-READONLY-SCM-OBSERVATION-02-S04
+- **WHEN** required checkの由来不明
+- **THEN** Unknown

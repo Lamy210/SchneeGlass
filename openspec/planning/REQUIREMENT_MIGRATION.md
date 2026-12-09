@@ -42,3 +42,5 @@
 | scoped-live-glass-actions / Bounded protocol | evaluate-authenticated-local-ipc + RESOURCE_BUDGET |
 | scoped-live-glass-actions / No ambient authority | add-scoped-live-layout-actions + THREAT_MODEL |
 | scoped-live-glass-actions / Gated action expansion | Deferred: appearance/Workspace actionの独立change（layout GO後） |
+
+再レビュー補足: 旧要件の対応先は意味上の移行候補であり全細目の充足を保証しない。階層Navigation、複合Developer view、Team、外観/Workspace live action、appearance一括/継承、WorktreeとAgentの統合は独立変更に延期。重要な境界条件は新specの追加Requirementとscenarioで拘束する。

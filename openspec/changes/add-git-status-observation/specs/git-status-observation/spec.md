@@ -26,3 +26,18 @@ Git状態は許可済みrepoから取得し観測失敗をCleanと表示して�
 #### Scenario: ADD-GIT-STATUS-OBSERVATION-01-S05
 - **WHEN** snapshot identityが変化
 - **THEN** 古いbadgeを破棄
+
+### Requirement: ADD-GIT-STATUS-OBSERVATION-02 観測の完全性
+Git状態は不完全な結果を正常・Cleanとみなしてはならない (SHALL NOT)。
+
+#### Scenario: ADD-GIT-STATUS-OBSERVATION-02-S01
+- **WHEN** partial outputで終了
+- **THEN** Partial/Unknown
+
+#### Scenario: ADD-GIT-STATUS-OBSERVATION-02-S02
+- **WHEN** bare repository
+- **THEN** worktree状態Unsupported
+
+#### Scenario: ADD-GIT-STATUS-OBSERVATION-02-S03
+- **WHEN** 観測中にrootが置換
+- **THEN** 古い結果を破棄

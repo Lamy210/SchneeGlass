@@ -22,3 +22,18 @@
 #### Scenario: INTRODUCE-TYPED-GLASS-SCHEMA-01-S04
 - **WHEN** commit直後にcrash
 - **THEN** 決定済み世代を復旧し混在させない
+
+### Requirement: INTRODUCE-TYPED-GLASS-SCHEMA-02 旧writer排除
+schema移行は旧writerによる上書きの防止を実証しなければならない (SHALL)。
+
+#### Scenario: INTRODUCE-TYPED-GLASS-SCHEMA-02-S01
+- **WHEN** 旧versionが新schemaを開く
+- **THEN** 元bytesを変更せず拒否または安全な旧版専用復元
+
+#### Scenario: INTRODUCE-TYPED-GLASS-SCHEMA-02-S02
+- **WHEN** 移行中に別writerがcommit
+- **THEN** CAS競合で中止
+
+#### Scenario: INTRODUCE-TYPED-GLASS-SCHEMA-02-S03
+- **WHEN** Shelf参照が存在する
+- **THEN** membershipを永続化しない

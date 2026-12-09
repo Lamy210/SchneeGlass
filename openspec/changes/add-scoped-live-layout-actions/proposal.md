@@ -5,7 +5,7 @@
 
 ## What Changes
 - Live layout操作を独立した変更として扱う。優先度 P3。
-- 依存: evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery。
+- 依存: evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery, add-privacy-mode。
 - 既存安全性・公開契約を変更しない。計画文書のゲートを遵守。
 
 ## Capabilities

@@ -18,3 +18,22 @@ CIは固定CLIで全仕様を検証し異常時に失敗しなければならな
 #### Scenario: ADD-OPENSPEC-VALIDATION-CI-01-S03
 - **WHEN** 配布digestが異なる
 - **THEN** CLIを実行せずCIを失敗させる
+
+### Requirement: ADD-OPENSPEC-VALIDATION-CI-02 計画整合性
+CIはactive changeの参照・依存・要件ID・scenario・受入表・機能台帳の構造を検証しなければならない (SHALL)。
+
+#### Scenario: ADD-OPENSPEC-VALIDATION-CI-02-S01
+- **WHEN** 依存に存在しないIDがある
+- **THEN** 失敗
+
+#### Scenario: ADD-OPENSPEC-VALIDATION-CI-02-S02
+- **WHEN** 依存が循環する
+- **THEN** 失敗
+
+#### Scenario: ADD-OPENSPEC-VALIDATION-CI-02-S03
+- **WHEN** 受入表にないscenarioを追加する
+- **THEN** 失敗
+
+#### Scenario: ADD-OPENSPEC-VALIDATION-CI-02-S04
+- **WHEN** すべての参照が一致する
+- **THEN** 整合性guard成功

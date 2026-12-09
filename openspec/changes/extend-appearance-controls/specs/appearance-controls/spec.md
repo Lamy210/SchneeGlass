@@ -22,3 +22,18 @@
 #### Scenario: EXTEND-APPEARANCE-CONTROLS-01-S04
 - **WHEN** Reduce Transparencyが有効
 - **THEN** 可読なfallbackにする
+
+### Requirement: EXTEND-APPEARANCE-CONTROLS-02 設定の単一所有
+既存単一Glassのappearance変更は既存authority内に限定し、複数storeの一括確定を保証してはならない (SHALL NOT)。
+
+#### Scenario: EXTEND-APPEARANCE-CONTROLS-02-S01
+- **WHEN** Workspace移行未採用で一括適用を要求
+- **THEN** 未対応と表示
+
+#### Scenario: EXTEND-APPEARANCE-CONTROLS-02-S02
+- **WHEN** 移行済みfieldへの旧writerが動作する
+- **THEN** 拒否またはwriter無効化
+
+#### Scenario: EXTEND-APPEARANCE-CONTROLS-02-S03
+- **WHEN** 別変更が保存済み設定を更新する
+- **THEN** stale draftを拒否

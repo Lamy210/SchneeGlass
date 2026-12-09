@@ -5,7 +5,7 @@
 - [ ] 2.1 固定バージョン・digest・由来と更新手順を確認。
 - [ ] 2.2 全spec/変更のstrict検証と失敗fixtureを実行。
 - [ ] 2.3 新しいCIの成功証跡を確認し必須check登録の判断は管理者に委ねる。
-- [ ] 2.4 ADD-OPENSPEC-VALIDATION-CI-01 の全scenarioを個別実行し、test/fixture/evidence SHAを対応付ける。
+- [ ] 2.4 ADD-OPENSPEC-VALIDATION-CI-01, ADD-OPENSPEC-VALIDATION-CI-02 の全scenarioを個別実行し、test/fixture/evidence SHAを対応付ける。
 
 ## 3. 完了条件
 - [ ] 3.1 exact-head CI、必要なnative QA/owner判定、未検証・rollback/fallbackの証跡を記録。未実装要件はarchiveしない。

@@ -22,3 +22,22 @@
 #### Scenario: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-01-S04
 - **WHEN** memory pressure
 - **THEN** cacheを解放し原本を変更しない
+
+### Requirement: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-02 全体admission
+非必須処理は全体予算と機能別予算を同時に守り、既存copy/recoveryを飢餓にしてはならない (SHALL NOT)。
+
+#### Scenario: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-02-S01
+- **WHEN** Git二件と他の非必須jobで全体枠満杯
+- **THEN** 新規非必須をdrop/coalesce
+
+#### Scenario: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-02-S02
+- **WHEN** decoded payloadが予算超過
+- **THEN** 拒否
+
+#### Scenario: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-02-S03
+- **WHEN** app quit/cancel
+- **THEN** 保留job/子process/Scopeを回収
+
+#### Scenario: OPTIMIZE-GLASS-RESOURCE-LIFECYCLE-02-S04
+- **WHEN** 複合負荷で目標未達
+- **THEN** 該当任意機能を縮退
