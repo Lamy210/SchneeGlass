@@ -8,3 +8,7 @@ Reduce Transparency keeps a non-image fallback. Existing opacity applies. Native
 ## Wallpaper scaling
 
 Window Options offers Fit (entire image, system background in unused space) and Fill (existing crop). Default Fill keeps earlier preference behavior. The per-Glass preference survives restart and is removed for deleted Glasses. It is independent of selected assets, so clearing/replacing an image retains the chosen scaling for future images. Reduce Transparency and existing tint/opacity remain unchanged. No source writes or new image decoding. Native QA: landscape/portrait, minimum/large panel, resize, light/dark, Reduce Transparency, restart and Cancel. No native visual verification yet.
+
+### Fit/Fill native acceptance (NOT RUN)
+
+On macOS 15 and 26 with a disposable folder and synthetic portrait/landscape images: (1) confirm Fill remains default for an existing Glass; switch Fit and resize, with no cropping; (2) confirm Fill crops within the panel without overflow; (3) restart and verify each Glass retains its own selection; (4) clear/reselect an image and verify the selection remains, then remove the Glass and ensure no stale preference is reused; (5) exercise light/dark, Reduce Transparency, keyboard/VoiceOver, minimum panel and unavailable image fallback. Verify cancellation of the image picker preserves prior preferences and source files remain unchanged. Capture actual artifact/SHA and outcomes under the existing native QA contract. CI builds do not satisfy these cases.
