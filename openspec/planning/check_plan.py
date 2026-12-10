@@ -14,6 +14,20 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
     index = {r["id"]: r for r in rows}
     if len(index) != len(ids):
         errors.append("duplicate change id")
+    # Minimum authority gates cannot be removed merely by editing all declarations.
+    # Intentional policy changes require a separately reviewed guard/contract change.
+    required_gates = {
+        "add-git-status-observation": ("evaluate-git-readonly-adapter", "owner_go"),
+        "add-agent-session-observation": ("evaluate-agent-event-ingress", "owner_go"),
+        "add-scoped-live-layout-actions": ("evaluate-authenticated-local-ipc", "owner_go"),
+    }
+    for cid, (target, gate) in required_gates.items():
+        if cid not in index or index[cid]["state"] == "withdrawn":
+            continue
+        candidate = index.get(target)
+        if (not candidate or candidate["kind"] != "poc" or candidate["state"] == "withdrawn"
+                or {"id": target, "requires": gate} not in index[cid]["dependencies"]):
+            errors.append("mandatory authority gate missing: " + cid)
     expected = {r["id"] for r in rows if r["state"] == "active"}
     if expected != active:
         errors.append("active change directory mismatch")
@@ -62,7 +76,7 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
         extra = sorted(set(accepted) - set(scenarios))
         errors.append(f"scenario/acceptance mismatch: missing={missing}, extra={extra}, duplicates={len(accepted) - len(set(accepted))}")
     for cid, rid in {(rid.rsplit("-", 1)[0].lower(), s.rsplit("-S", 1)[0]) for rid, s in scenarios}:
-        if cid not in tasks or rid not in tasks[cid]:
+        if cid not in tasks or not re.search(r"(?<![A-Z0-9-])" + re.escape(rid) + r"(?![A-Z0-9-])", tasks[cid]):
             errors.append("requirement missing from tasks: " + rid)
     feature_ids = [fid for fid, _ in catalog]
     if len(feature_ids) != len(set(feature_ids)):
@@ -86,7 +100,7 @@ def verify(graph, active, scenarios, accepted, catalog, matrix, tasks):
             errors.append("unknown feature target: " + fid)
     return errors
 
-def parse_acceptance(text):
+def parse_acceptance(text, *, include_status=False):
     """Parse the canonical acceptance table, ignoring only its header and separator."""
     accepted = []
     for line in text.splitlines():
@@ -104,8 +118,34 @@ def parse_acceptance(text):
                 or not re.fullmatch(re.escape(rid) + r"-S\d{2}", sid)
                 or status not in ("NOT RUN", "PASS", "FAIL", "N/A")):
             raise ValueError("invalid acceptance row: " + line)
-        accepted.append((rid, sid))
+        accepted.append((rid, sid, status) if include_status else (rid, sid))
     return accepted
+
+def check_evidence(acceptance, evidence):
+    """Validate evidence linkage only; never assert that evidence is authentic or sufficient."""
+    if evidence.get("schema_version") != 1 or not isinstance(evidence.get("results"), list):
+        raise ValueError("invalid evidence schema")
+    records = {}
+    for record in evidence["results"]:
+        key = (record.get("requirement"), record.get("scenario"))
+        if key in records:
+            raise ValueError("duplicate acceptance evidence: " + str(key))
+        records[key] = record
+    expected = {(rid, sid): status for rid, sid, status in acceptance if status != "NOT RUN"}
+    if set(records) != set(expected):
+        raise ValueError("acceptance evidence coverage mismatch")
+    for key, status in expected.items():
+        record = records[key]
+        if record.get("status") != status:
+            raise ValueError("acceptance evidence status mismatch: " + str(key))
+        fields = ("source_sha", "reference", "environment", "expected", "actual", "reviewer")
+        if any(not isinstance(record.get(name), str) or not record[name].strip() for name in fields):
+            raise ValueError("incomplete acceptance evidence: " + str(key))
+        if not re.fullmatch(r"[0-9a-f]{40}", record["source_sha"]):
+            raise ValueError("invalid acceptance evidence SHA: " + str(key))
+        if status == "N/A" and (not isinstance(record.get("owner_decision"), str)
+                                or not record["owner_decision"].strip()):
+            raise ValueError("N/A requires owner decision reference: " + str(key))
 
 def dependency_text(row, empty):
     return ", ".join(d["id"] + (":GO" if d["requires"] == "owner_go" else "")
@@ -170,7 +210,10 @@ def load():
                 if not ss or any(not re.fullmatch(re.escape(rid) + r"-S\d{2}", s) for s in ss):
                     raise ValueError("bad scenario id " + rid)
                 scenarios.extend((rid, s) for s in ss)
-    accepted = parse_acceptance((PLAN / "ACCEPTANCE_MATRIX.md").read_text())
+    acceptance_text = (PLAN / "ACCEPTANCE_MATRIX.md").read_text()
+    with_status = parse_acceptance(acceptance_text, include_status=True)
+    check_evidence(with_status, json.loads((PLAN / "ACCEPTANCE_EVIDENCE.json").read_text()))
+    accepted = [(rid, sid) for rid, sid, _ in with_status]
     catalog = []
     for m in re.finditer(r"^\| ([A-Z]+-\d+) \| [^|]+ \| [^|]+ \| (.*?) \|$", (PLAN / "FEATURE_CATALOG.md").read_text(), flags=re.M):
         match = re.match(r"([a-z][a-z0-9-]+)（候補", m[2])
@@ -217,6 +260,18 @@ def self_test(data):
     rejects("lost GO gate", lambda: check_declaration("依存: probe。", row, "なし", "negative"))
     rejects("duplicate declarations", lambda: check_declaration("依存: probe:GO。\n依存: probe:GO。", row, "なし", "negative"))
     rejects("missing declaration", lambda: check_declaration("missing", row, "なし", "negative"))
+    no_evidence = {"schema_version": 1, "results": []}
+    check_evidence([(*example, "NOT RUN")], no_evidence)
+    rejects("unsupported PASS", lambda: check_evidence([(*example, "PASS")], no_evidence))
+    record = {"requirement": example[0], "scenario": example[1], "status": "PASS",
+              "source_sha": "a" * 40, "reference": "synthetic fixture", "environment": "fixture",
+              "expected": "expected", "actual": "actual", "reviewer": "fixture reviewer"}
+    proof = {"schema_version": 1, "results": [record]}
+    check_evidence([(*example, "PASS")], proof)
+    rejects("duplicate proof", lambda: check_evidence([(*example, "PASS")], {"schema_version": 1, "results": [record, record]}))
+    rejects("wrong result", lambda: check_evidence([(*example, "FAIL")], proof))
+    rejects("N/A without owner", lambda: check_evidence([(*example, "N/A")], {"schema_version": 1, "results": [{**record, "status": "N/A"}]}))
+    rejects("invalid SHA", lambda: check_evidence([(*example, "PASS")], {"schema_version": 1, "results": [{**record, "source_sha": "invalid"}]}))
     def expect(label, mutated, expected):
         if not any(expected in error for error in verify(*mutated)):
             raise AssertionError("negative fixture did not fail: " + label)
@@ -231,6 +286,16 @@ def self_test(data):
     expect("stale matrix", (graph,active,scenarios,accepted,catalog,{},tasks), "dependency matrix mismatch")
     expect("substituted legacy id", (graph,active,scenarios,accepted,[("CORE-99",None)]+catalog[1:],matrix,tasks), "legacy feature id set mismatch")
     expect("missing task", (graph,active,scenarios,accepted,catalog,matrix,{}), "requirement missing from tasks")
+    if scenarios:
+        rid = scenarios[0][0]
+        cid = rid.rsplit("-", 1)[0].lower()
+        bad_tasks = dict(tasks)
+        bad_tasks[cid] = bad_tasks[cid].replace(rid, rid + "-EXTRA")
+        expect("substring task", (graph,active,scenarios,accepted,catalog,matrix,bad_tasks), "requirement missing from tasks")
+    bad = copy.deepcopy(graph)
+    guarded = next(r for r in bad["changes"] if r["id"] == "add-git-status-observation")
+    guarded["dependencies"][0]["requires"] = "completed"
+    expect("downgraded mandatory gate", (bad,*data[1:]), "mandatory authority gate missing")
 
 def main():
     data = load()
@@ -239,7 +304,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     self_test(data)
-    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 graph negative controls + acceptance and dependency parser regression fixtures")
+    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 9 graph/task negative controls + acceptance, evidence and dependency parser fixtures")
     return 0
 
 if __name__ == "__main__":

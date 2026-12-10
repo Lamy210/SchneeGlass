@@ -10,10 +10,10 @@
 | Live IPC提案 | ae342e7cf9d11ea72fc06140a7051ce9e198cd14 / #689 | Proposed文書、PR Bootstrap 48455272756、Strict 48455272765 | transport選定・signed PoC・owner GO・本実装なし |
 | Typed Glass提案 | d4d3d7e545ec3f6f88bf170a210e7d23635c54f2 / #690 | Proposed文書、PR Bootstrap 48455291017、Strict 48455291056 | authority/旧writer排除・ADR採用・native実装なし |
 
-直前のmain 423b2650 では Bootstrap 48455064981、CodeQL 48455065026、OpenSpec 48455064897 が成功。現在のmain d4d3d7e5 の統合後CIは別途確認する。
+直前のmain 423b2650 では Bootstrap 48455064981、CodeQL 48455065026、OpenSpec 48455064897 が成功。main d4d3d7e5 の統合後Bootstrap 48465988087 と OpenSpec 48465988135 は成功（2026-12-10再確認）。CodeQLはこのHEADの実行結果なし。
 
 ## 保留する機能
-- #683 Fit/Fill、#684名前付き表示プロファイル: 最新の確認時点でPR CI成功。native acceptanceはNOT RUN。#687 presetは確認時点でBootstrap実行中、native acceptanceはNOT RUN。表示プロファイルは名前とvisibility membershipだけで、名前付きWorkspaceの永続化とは異なる。
+- #683 Fit/Fill、#684名前付き表示プロファイル: 最新の確認時点でPR CI成功。native acceptanceはNOT RUN。#687 presetもBootstrap 48455412174・Strict 48455412146・Candidate 48455412145 成功、native acceptanceはNOT RUN。表示プロファイルは名前とvisibility membershipだけで、名前付きWorkspaceの永続化とは異なる。
 - #679 PTY双方向raw modeは既存NO-GO。#547は #519のガバナンス証明とowner判断が必要。#520のexact-main候補・人手QA・承認なしに公開しない。
 - 新しいGit/Agent/IPCのPoCは未実行。技術方式・本番権限を決めない。
 - ACCEPTANCE_MATRIXの製品scenarioは未実行のまま。ここでCI証跡を追加したことをもって合格・Archiveしない。

@@ -23,3 +23,7 @@ CHANGE_GRAPH.json のactiveはchanges/直下に存在。archive時は同じIDを
 ## 部分実装と文書統合
 変更全体の状態と個別PRの状態を区別する。純粋Domain/Applicationの基盤がmainに入っても、製品UI・権限・復旧・該当native QAが残る限りOpenSpec変更全体をVerified/Integrated/Archivedにしない。実機QAを必要とする既存UIの受入条件は実行前にPASSにせず、Draftの解除・機能統合は既存条件を満たすまで保留する。設計文書の統合はProposedの記録でありownerの採用判断ではない。
 BaselineとValidationの共通gateは、採用済み既存安全契約と動作する仕様検証基盤のmain統合を確認する。全384項目の実装照合や変更全体の完了を意味しない。明示依存はCHANGE_GRAPH.jsonに従い、未完了を完了扱いしない。開発時ツールの導入・改善は製品機能のGOと独立し、Baseline完了前に検証基盤を準備できる。proposal/designの依存とGO条件もgraphと一致させる。
+
+## 受入証跡の構造検証
+ACCEPTANCE_EVIDENCE.json は active scenario の非 NOT RUN 状態と一対一で対応する。schema_version=1、results の各要素に requirement、scenario、status、source_sha（対象commit 40桁）、reference（test/fixture/run URL等）、environment、expected、actual、reviewer を記録する。N/Aは追加でowner_decision（明示承認の参照）を必須とする。NOT RUNには合格証跡を付与しない。再検証で結果を取り消す場合は以前の証跡をGit履歴に残し、現行表・JSONを同時更新する。Archive時は該当証跡をarchive文書へ移し現行表とJSONから同時除外する。Guardは参照構造だけを検査し、証跡の真正性、テスト結果、レビューの権限、N/Aの妥当性やowner GOを自動認定しない。
+Git/Agent/Live IPCの必須owner_go依存は文書を揃えて書き換えただけでは削除・completedへ降格できない。変更が必要なら安全契約・ADR・Guardを独立レビューする。既存のLive LayoutのPrivacy依存などその他の製品条件も維持する。
