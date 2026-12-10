@@ -276,6 +276,9 @@ enum GlassLocalizedText: String, CaseIterable {
   case panelMaterialSolid
   case panelChooseSessionWallpaper
   case panelClearSessionWallpaper
+  case panelWallpaperScaling
+  case panelWallpaperFit
+  case panelWallpaperFill
   case panelSessionWallpaperDetail
   case panelUseSessionWallpaper
   case panelSessionWallpaperFailure
@@ -706,6 +709,9 @@ public enum SchneeGlassMenuText: CaseIterable {
 public enum SchneeGlassPanelText: CaseIterable {
   case chooseSessionWallpaper
   case clearSessionWallpaper
+  case wallpaperScaling
+  case wallpaperFit
+  case wallpaperFill
   case sessionWallpaperDetail
   case useSessionWallpaper
   case sessionWallpaperFailure
@@ -794,6 +800,12 @@ public enum SchneeGlassPanelText: CaseIterable {
       key = .panelChooseSessionWallpaper
     case .clearSessionWallpaper:
       key = .panelClearSessionWallpaper
+    case .wallpaperScaling:
+      key = .panelWallpaperScaling
+    case .wallpaperFit:
+      key = .panelWallpaperFit
+    case .wallpaperFill:
+      key = .panelWallpaperFill
     case .sessionWallpaperDetail:
       key = .panelSessionWallpaperDetail
     case .useSessionWallpaper:
