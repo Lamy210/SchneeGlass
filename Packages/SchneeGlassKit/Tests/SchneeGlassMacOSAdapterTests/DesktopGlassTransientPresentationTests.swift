@@ -71,3 +71,20 @@ func partialRemovalDuringPeekRetainsOnlyCurrentTargets() throws {
   overlay.endPeek(token)
   #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [b]) == .hidden)
 }
+
+@Test
+func lostEligibilityDoesNotReopenPeekWhenAccessReturns() throws {
+  let a = GlassID()
+  let b = GlassID()
+  let ids: Set<GlassID> = [a, b]
+  var overlay = DesktopGlassTransientPresentation()
+  let token = try #require(overlay.beginPeek(ids: ids, eligibleIDs: ids, currentIDs: ids))
+  overlay.reconcileEligibility([b], currentIDs: ids)
+  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: ids) == .hidden)
+  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: ids) == .expanded)
+  overlay.reconcileEligibility([], currentIDs: ids)
+  let fresh = try #require(overlay.beginPeek(ids: [a], eligibleIDs: ids, currentIDs: ids))
+  overlay.endPeek(token)
+  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: ids) == .expanded)
+  overlay.endPeek(fresh)
+}

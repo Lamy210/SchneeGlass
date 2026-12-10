@@ -34,6 +34,19 @@ public struct DesktopGlassTransientPresentation: Sendable {
     }
   }
 
+  /// Revoked eligibility closes the affected Peek targets, even if they later
+  /// become eligible again. The coordinator must call this on each authority
+  /// transition, before rendering, and cancel on global privacy/focus changes.
+  public mutating func reconcileEligibility(
+    _ eligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
+  ) {
+    retainGlasses(currentIDs)
+    if var current = peek {
+      current.ids.formIntersection(eligibleIDs)
+      peek = current.ids.isEmpty ? nil : current
+    }
+  }
+
   @discardableResult
   public mutating func setCollapsed(
     _ collapsed: Bool, for id: GlassID, currentIDs: Set<GlassID>
@@ -55,7 +68,7 @@ public struct DesktopGlassTransientPresentation: Sendable {
   public mutating func beginPeek(
     ids: Set<GlassID>, eligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
   ) -> PeekToken? {
-    retainGlasses(currentIDs)
+    reconcileEligibility(eligibleIDs, currentIDs: currentIDs)
     guard peek == nil, !ids.isEmpty,
       ids.isSubset(of: currentIDs), ids.isSubset(of: eligibleIDs)
     else {
