@@ -1,0 +1,7 @@
+# Session Shelf foundation (P2 isolated model)
+
+Related to the proposed typed Glass component migration. An in-memory Application model holds at most 32 explicitly selected references in insertion order. It binds each reference to the source Glass ID, exact folder identity and exact item identity. Requires resource identifiers, a unique direct-child snapshot match and regular file or directory kind; links, aliases, packages, unsupported and unidentified entries are unavailable. Duplicate pin is a no-op; capacity does not evict. Unpin/clear modifies only the in-memory array. Resolution requires an exact current snapshot match; replaced or absent entries remain unavailable. No automatic retarget or mutation.
+
+The snapshot must be supplied by a future trusted caller. It is not proof of current filesystem authority; actual open/reveal requires existing live access and identity validation. Session-only references are not serialized, exported, exposed to AI, or persisted. No UI, new component type, schema migration, drop target, filesystem action, or permission change. No claim that Shelf Glass is available to users. Owner review of the typed-component proposal and native UI integration remain separate. Synthetic tests cover duplicates, missing/replaced identity, root/Glass mismatch, nested/unsupported items, capacity and clear.
+
+Empty resource identifiers and conflicting snapshot entries at the same standardized URL are rejected. This model remains an observation-only reference store, not an access grant.
