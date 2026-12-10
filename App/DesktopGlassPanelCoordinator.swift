@@ -1621,6 +1621,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
 
 @MainActor
 private final class DesktopGlassAppearanceEditor: NSObject {
+  private let themePicker = NSPopUpButton()
   private let materialPicker = NSPopUpButton()
   private let opacityPicker = NSPopUpButton()
   private let preview: @MainActor (GlassBackgroundMaterial, DesktopGlassOpacityPreset) -> Void
@@ -1648,6 +1649,14 @@ private final class DesktopGlassAppearanceEditor: NSObject {
       .materialRegular, .materialThin, .materialThick, .materialSolid,
       .materialAurora, .materialMidnight, .materialRose,
     ]
+    let themeLabels: [SchneeGlassPanelText] = [
+      .themeCustom, .themeFrost, .themeAurora, .themeMidnight, .themeRose, .themeSolid,
+    ]
+    themePicker.addItems(withTitles: themeLabels.map { $0.resolve(locale: locale) })
+    themePicker.selectItem(at: 0)
+    themePicker.setAccessibilityLabel(SchneeGlassPanelText.themePreset.resolve(locale: locale))
+    themePicker.target = self
+    themePicker.action = #selector(themeChanged(_:))
     materialPicker.addItems(withTitles: labels.map { $0.resolve(locale: locale) })
     opacityPicker.addItems(withTitles: DesktopGlassOpacityPreset.allCases.map(\.percentageLabel))
     materialPicker.selectItem(at: GlassBackgroundMaterial.allCases.firstIndex(of: material) ?? 0)
@@ -1664,15 +1673,33 @@ private final class DesktopGlassAppearanceEditor: NSObject {
     content.alignment = .leading
     content.spacing = 8
     content.addArrangedSubview(
+      NSTextField(labelWithString: SchneeGlassPanelText.themePreset.resolve(locale: locale)))
+    content.addArrangedSubview(themePicker)
+    content.addArrangedSubview(
       NSTextField(labelWithString: SchneeGlassPanelText.backgroundMaterial.resolve(locale: locale)))
     content.addArrangedSubview(materialPicker)
     content.addArrangedSubview(
       NSTextField(labelWithString: SchneeGlassPanelText.opacity(percentage: "", locale: locale)))
     content.addArrangedSubview(opacityPicker)
-    content.frame = NSRect(x: 0, y: 0, width: 320, height: 112)
+    content.frame = NSRect(x: 0, y: 0, width: 320, height: 170)
+  }
+
+  @objc private func themeChanged(_ sender: NSPopUpButton) {
+    let presets = DesktopGlassAppearancePreset.allCases
+    let index = sender.indexOfSelectedItem - 1
+    guard presets.indices.contains(index) else {
+      return
+    }
+    let preset = presets[index]
+    materialPicker.selectItem(
+      at: GlassBackgroundMaterial.allCases.firstIndex(of: preset.material) ?? 0)
+    opacityPicker.selectItem(
+      at: DesktopGlassOpacityPreset.allCases.firstIndex(of: preset.opacity) ?? 0)
+    preview(preset.material, preset.opacity)
   }
 
   @objc private func selectionChanged(_ sender: NSPopUpButton) {
+    themePicker.selectItem(at: 0)
     let value = selection
     preview(value.material, value.opacity)
   }
