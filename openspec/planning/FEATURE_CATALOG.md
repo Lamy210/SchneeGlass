@@ -22,7 +22,7 @@
 | WIN-06 | 等間隔配置・整列 | Proposed / scope要照合 | add-magnetic-layout（候補、要件の対応未確定） |
 | WIN-07 | 最前面・デスクトップ層管理 | Baseline documented / 要再照合 | 基準README/旧PR、個別実装証跡は要確認 |
 | WIN-08 | Spaces対応 | Baseline documented / 要再照合 | 基準README/旧PR、個別実装証跡は要確認 |
-| WIN-09 | 複数ディスプレイ対応 | Proposed / scope要照合 | add-display-layout-recovery（候補、要件の対応未確定） |
+| WIN-09 | 複数ディスプレイ対応 | Partial / 要再照合 | add-display-layout-recovery（候補、要件の対応未確定） — #685純粋plannerのみ、native反映未検証 |
 | WIN-10 | 切断・再接続時の復元 | Proposed / scope要照合 | add-display-layout-recovery（候補、要件の対応未確定） |
 | WIN-11 | 折りたたみ・展開 | Proposed / scope要照合 | add-glass-peek-and-collapse（候補、要件の対応未確定） |
 | WIN-12 | Peek | Proposed / scope要照合 | add-glass-peek-and-collapse（候補、要件の対応未確定） |
@@ -88,7 +88,7 @@
 | GLASS-01 | Folder | Baseline documented / 要再照合 | 基準README/旧PR、個別実装証跡は要確認 |
 | GLASS-02 | Smart | Proposed / scope要照合 | add-smart-glass（候補、要件の対応未確定） |
 | GLASS-03 | Collection | Deferred | 後続change未作成 |
-| GLASS-04 | Shelf | Proposed / scope要照合 | add-session-shelf-glass（候補、要件の対応未確定） |
+| GLASS-04 | Shelf | Partial / 要再照合 | add-session-shelf-glass（候補、要件の対応未確定） — #691参照モデルのみ、UI未実装 |
 | GLASS-05 | Note | Proposed / scope要照合 | add-note-glass（候補、要件の対応未確定） |
 | GLASS-06 | Launcher | Proposed / scope要照合 | add-launcher-glass（候補、要件の対応未確定） |
 | GLASS-07 | Developer | Partial / 要再照合 | 基準README/旧PR、個別実装証跡は要確認 |
@@ -159,7 +159,7 @@
 | AI-20 | AI操作Undo | Proposed / scope要照合 | add-scoped-live-layout-actions（候補、要件の対応未確定） |
 | AI-21 | App Intents・Shortcuts | Deferred | 後続change未作成 |
 | AI-22 | Raycast連携 | Deferred | 後続change未作成 |
-| DEV-01 | プロジェクト種類識別 | Partial / 要再照合 | 基準README/旧PR、個別実装証跡は要確認 |
+| DEV-01 | プロジェクト種類識別 | Partial / 要再照合 | 基盤 #688・既存marker、Git状態取得ではない。実機・全要件は要照合 |
 | DEV-02 | Gitブランチ | Proposed / scope要照合 | add-git-status-observation（候補、要件の対応未確定） |
 | DEV-03 | Git変更状態 | Proposed / scope要照合 | add-git-status-observation（候補、要件の対応未確定） |
 | DEV-04 | Git Worktree一覧 | Proposed / scope要照合 | add-worktree-observation（候補、要件の対応未確定） |
