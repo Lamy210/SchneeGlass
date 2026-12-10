@@ -14,3 +14,6 @@
 
 ## Validation and rollout
 依存の完了と必要なGO・ADR承認を確認してから実装。成功・異常・境界・復旧の証跡を記録。 全検証は未実施。
+
+## Snapshot検索モデル（先行実装）
+既存WorkspaceGlassSearchはGlassのタイトル検索であり、本モデルは選択済み現在Snapshot内のファイル名検索を担当する。純粋Application処理のみ、64 source/各500 item/200 result/256 UTF-8 query byteを初期上限、空queryは結果なし。case/width insensitive、固定locale、source/snapshot順を維持、hidden項目は初期除外。許可外sourceとPrivacy Modeは検索対象外。truncated・result cap・曖昧identityをPartialとして扱い、結果はGlass/Folder/Item identityとgeneration/observedAtを伴う内部観測のみ。scope再検証・native openは既存Use Caseに委ねる。Snapshot更新時は旧resultを無効にして再検索。未許可rootへのアクセス、外部公開、階層移動は行わない。UI側の認可されたsnapshot一覧、freshness表示、結果の失効、実際のlive access再検証、native QAは後続であり製品scenarioは未完了。
