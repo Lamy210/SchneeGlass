@@ -1,0 +1,49 @@
+name: OpenSpec Validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check planning graph and traceability
+        run: python3 openspec/planning/check_plan.py
+      - name: Verify pinned OpenSpec binary and validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --max-time 120 \
+            --proto '=https' --proto-redir '=https' \
+            'https://github.com/Fission-AI/OpenSpec/releases/download/v2.1.1/openspec-linux-x64.tar.gz' \
+            -o "$tmp/openspec.tar.gz"
+          printf '%s  %s\n' '22f0c7c96cc14138becb42aa98e589050c94cda793cbefd7e7ac2d7dee78b6d5' "$tmp/openspec.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/openspec.tar.gz" -C "$tmp" openspec
+          chmod 755 "$tmp/openspec"
+          "$tmp/openspec" --version
+          "$tmp/openspec" validate --all --strict
+          mkdir -p "$tmp/negative/openspec/specs/invalid" "$tmp/negative/openspec/changes"
+          printf '%s\n' 'schema: spec-driven' > "$tmp/negative/openspec/config.yaml"
+          printf '%s\n' '# Invalid' '## Purpose' '' 'This isolated fixture verifies strict validation accepts a complete scenario and rejects the same scenario when its outcome is omitted.' '' '## Requirements' '' '### Requirement: Invalid' 'The system SHALL reject invalid input.' '' '#### Scenario: Validate a rejected input' '- **WHEN** invalid input is received' '- **THEN** the input is rejected' > "$tmp/negative/openspec/specs/invalid/spec.md"
+          (cd "$tmp/negative" && "$tmp/openspec" validate --all --strict)
+          sed -i '/^- \*\*THEN\*\*/d' "$tmp/negative/openspec/specs/invalid/spec.md"
+          status=0
+          (cd "$tmp/negative" && "$tmp/openspec" validate --all --strict) > "$tmp/negative-result.txt" 2>&1 || status=$?
+          cat "$tmp/negative-result.txt"
+          if [[ "$status" != 1 ]] || ! grep -Eiq 'THEN' "$tmp/negative-result.txt"; then
+            echo 'OpenSpec negative fixture did not fail with the expected missing THEN diagnostic' >&2
+            exit 1
+          fi

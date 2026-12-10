@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "changes": [
+    {
+      "id": "establish-openspec-baseline",
+      "priority": "P0",
+      "dependencies": [],
+      "kind": "tooling",
+      "state": "active"
+    },
+    {
+      "id": "add-openspec-validation-ci",
+      "priority": "P0",
+      "dependencies": [
+        {
+          "id": "establish-openspec-baseline",
+          "requires": "completed"
+        }
+      ],
+      "kind": "tooling",
+      "state": "active"
+    },
+    {
+      "id": "add-glass-peek-and-collapse",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-magnetic-layout",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-display-layout-recovery",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "add-magnetic-layout",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "extend-appearance-controls",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-cross-glass-search",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-privacy-mode",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "optimize-glass-resource-lifecycle",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "introduce-typed-glass-schema",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-named-workspace-persistence",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        },
+        {
+          "id": "add-display-layout-recovery",
+          "requires": "completed"
+        },
+        {
+          "id": "extend-appearance-controls",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-note-glass",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-session-shelf-glass",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-smart-glass",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        },
+        {
+          "id": "add-cross-glass-search",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-launcher-glass",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "evaluate-git-readonly-adapter",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "poc",
+      "state": "active"
+    },
+    {
+      "id": "add-git-status-observation",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "evaluate-git-readonly-adapter",
+          "requires": "owner_go"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-worktree-observation",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-git-status-observation",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "evaluate-agent-event-ingress",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "poc",
+      "state": "active"
+    },
+    {
+      "id": "add-agent-session-observation",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "evaluate-agent-event-ingress",
+          "requires": "owner_go"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-agent-attention-inbox",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "add-agent-session-observation",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-agent-context-and-usage",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-agent-session-observation",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-spec-and-prompt-workflow",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-readonly-scm-observation",
+      "priority": "P3",
+      "dependencies": [
+        {
+          "id": "add-git-status-observation",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "evaluate-authenticated-local-ipc",
+      "priority": "P1",
+      "dependencies": [],
+      "kind": "poc",
+      "state": "active"
+    },
+    {
+      "id": "add-scoped-live-layout-actions",
+      "priority": "P3",
+      "dependencies": [
+        {
+          "id": "evaluate-authenticated-local-ipc",
+          "requires": "owner_go"
+        },
+        {
+          "id": "add-magnetic-layout",
+          "requires": "completed"
+        },
+        {
+          "id": "add-display-layout-recovery",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    }
+  ]
+}
