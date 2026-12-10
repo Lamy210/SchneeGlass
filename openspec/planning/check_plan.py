@@ -107,15 +107,51 @@ def parse_acceptance(text):
         accepted.append((rid, sid))
     return accepted
 
+def dependency_text(row, empty):
+    return ", ".join(d["id"] + (":GO" if d["requires"] == "owner_go" else "")
+                     for d in row["dependencies"]) or empty
+
+def check_declaration(text, row, empty, location):
+    # The graph is authoritative; these human-facing copies must not diverge.
+    matches = re.findall(r"依存: ([^。\n]+)。", text)
+    expected = dependency_text(row, empty)
+    if matches != [expected]:
+        raise ValueError(f"dependency declaration mismatch: {location}: expected {expected!r}")
+
+def parse_matrix(text):
+    matrix = {}
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        if line.startswith("| 変更 |") or re.fullmatch(r"\|(?:\s*:?-{3,}:?\s*\|){3}", line):
+            continue
+        match = re.fullmatch(
+            r"\| \[([a-z0-9-]+)\]\(\.\./changes/([a-z0-9-]+)/proposal\.md\) \| (P[0-3]) \| (.*?) \|",
+            line,
+        )
+        if not match:
+            raise ValueError("invalid dependency matrix row: " + line)
+        cid, target, priority, deps = match.groups()
+        if cid != target or cid in matrix:
+            raise ValueError("duplicate or incorrect dependency matrix link: " + cid)
+        matrix[cid] = (priority, deps)
+    return matrix
+
 def load():
     graph = json.loads((PLAN / "CHANGE_GRAPH.json").read_text())
     active = {p.name for p in (ROOT / "changes").iterdir() if p.is_dir() and p.name != "archive"}
     scenarios, tasks, seen_requirements = [], {}, set()
+    index = {row["id"]: row for row in graph["changes"]}
     for cid in sorted(active):
         folder = ROOT / "changes" / cid
         for name in (".openspec.yaml", "proposal.md", "design.md", "tasks.md"):
             if not (folder / name).is_file():
                 raise ValueError("missing " + cid + "/" + name)
+        if cid not in index:
+            raise ValueError("unregistered active change " + cid)
+        row = index[cid]
+        check_declaration((folder / "proposal.md").read_text(), row, "共通条件のみ", cid + "/proposal.md")
+        check_declaration((folder / "design.md").read_text(), row, "なし", cid + "/design.md")
         tasks[cid] = (folder / "tasks.md").read_text()
         specs = list(folder.glob("specs/*/spec.md"))
         if not specs:
@@ -141,7 +177,7 @@ def load():
         catalog.append((m[1], match[1] if match else None))
     if len(catalog) != 384:
         raise ValueError("legacy feature ID count must remain 384; extensions use separate catalog")
-    matrix = {m[1]: (m[2], m[3]) for m in re.finditer(r"^\| \[([a-z0-9-]+)\]\(\.\./changes/[^)]+\) \| (P[0-3]) \| (.*?) \|$", (PLAN / "DEPENDENCY_MATRIX.md").read_text(), flags=re.M)}
+    matrix = parse_matrix((PLAN / "DEPENDENCY_MATRIX.md").read_text())
     for row in graph["changes"]:
         if row["state"] == "archived":
             name = row.get("archive_dir", "")
@@ -163,6 +199,24 @@ def self_test(data):
             pass
         else:
             raise AssertionError("invalid acceptance row unexpectedly parsed")
+    def rejects(label, action):
+        try:
+            action()
+        except ValueError:
+            return
+        raise AssertionError("invalid declaration unexpectedly parsed: " + label)
+    matrix_row = "| [example](../changes/example/proposal.md) | P1 | なし（共通条件のみ） |"
+    matrix_fixture = "| 変更 | 優先 | 必須依存 |\n| --- | --- | --- |\n" + matrix_row
+    if parse_matrix(matrix_fixture) != {"example": ("P1", "なし（共通条件のみ）")}:
+        raise AssertionError("dependency matrix parser regression")
+    rejects("duplicate matrix row", lambda: parse_matrix(matrix_fixture + "\n" + matrix_row))
+    rejects("wrong link", lambda: parse_matrix(matrix_fixture.replace("changes/example/", "changes/other/")))
+    rejects("malformed row", lambda: parse_matrix(matrix_fixture + "\n| missing |"))
+    row = {"dependencies": [{"id": "probe", "requires": "owner_go"}]}
+    check_declaration("依存: probe:GO。", row, "なし", "positive")
+    rejects("lost GO gate", lambda: check_declaration("依存: probe。", row, "なし", "negative"))
+    rejects("duplicate declarations", lambda: check_declaration("依存: probe:GO。\n依存: probe:GO。", row, "なし", "negative"))
+    rejects("missing declaration", lambda: check_declaration("missing", row, "なし", "negative"))
     def expect(label, mutated, expected):
         if not any(expected in error for error in verify(*mutated)):
             raise AssertionError("negative fixture did not fail: " + label)
@@ -185,7 +239,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     self_test(data)
-    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 negative controls + acceptance parser regression fixtures")
+    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 7 graph negative controls + acceptance and dependency parser regression fixtures")
     return 0
 
 if __name__ == "__main__":

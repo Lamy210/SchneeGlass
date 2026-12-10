@@ -19,3 +19,7 @@ PoCはGO/NO-GO/INCONCLUSIVEを判定する変更。結果に応じて該当scena
 mainの変化ごとにbase/head/差分・競合を再評価。共有schema/coordinator/localization/entitlementsは担当を一つにし、別laneが同時に変更しない。変更先とのmerge後に再度CI、失敗/Unknownはマージ可とみなさない。CI成功と公開・本番権限は別判断。失敗時は既存アプリを維持し該当変更のみ停止。
 ## グラフ・アーカイブ
 CHANGE_GRAPH.json のactiveはchanges/直下に存在。archive時は同じIDを保持し state=archived と archive_dir（実際の archive/ 配下ディレクトリ名）を記録、削除せず依存を追跡する。withdrawnは理由と参照先を記録し、依存先に残る限り利用不可。依存先のGOは機械的に認定しない。変更ID/依存/Requirement/Scenarioの追加変更時はグラフ・依存表・受入表・台帳を同一PRで更新しCIを通す。
+
+## 部分実装と文書統合
+変更全体の状態と個別PRの状態を区別する。純粋Domain/Applicationの基盤がmainに入っても、製品UI・権限・復旧・該当native QAが残る限りOpenSpec変更全体をVerified/Integrated/Archivedにしない。実機QAを必要とする既存UIの受入条件は実行前にPASSにせず、Draftの解除・機能統合は既存条件を満たすまで保留する。設計文書の統合はProposedの記録でありownerの採用判断ではない。
+BaselineとValidationの共通gateは、採用済み既存安全契約と動作する仕様検証基盤のmain統合を確認する。全384項目の実装照合や変更全体の完了を意味しない。明示依存はCHANGE_GRAPH.jsonに従い、未完了を完了扱いしない。開発時ツールの導入・改善は製品機能のGOと独立し、Baseline完了前に検証基盤を準備できる。proposal/designの依存とGO条件もgraphと一致させる。
