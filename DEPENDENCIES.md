@@ -208,3 +208,12 @@ External Dependency導入後は`Package.resolved`をCommitする。
 Dependency PRのAuto Mergeは禁止する。
 
 Dependency追加・Major Updateは通常Feature変更と分離したPRで行う。
+
+
+## OpenSpec validation CLI (development-only, proposed)
+
+- OpenSpec v2.1.1 standalone Linux x64, upstream release: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.1.1 .
+- Asset digest SHA-256: `22f0c7c96cc14138becb42aa98e589050c94cda793cbefd7e7ac2d7dee78b6d5` (upstream GitHub release API, checked 2026-12-10).
+- Usage: dedicated unprivileged Ubuntu CI only, strict spec validation; no product dependency, no runtime entitlement change. The workflow verifies the hardcoded digest before unpacking and execution. No credential persistence. No install script or latest tag.
+- Update: review exact release and digest, license/transitive provenance and strict/negative fixture behavior before replacing pin. Removal: remove dedicated workflow only; retain existing safety/release gates.
+- CI evidence and dependency adoption review pending.
