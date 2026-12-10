@@ -29,3 +29,9 @@ Prefer OS-mediated candidate only after a signed isolated proof. No assumed serv
 5. MCP stdio client adapter; advertise only proven methods, compatibility smoke with actual client. No background unattended approval.
 
 All steps initially NOT RUN. Existing offline CLI/MCP remains usable if the gate is NO-GO. No live endpoint, approval or transport implementation is implied by this proposal.
+
+## Reconciliation with adopted OpenSpec planning structure
+
+The OpenSpec planning files integrated by #692 are the current proposed gate contracts, not adopted transport ADRs. Read [IPC evaluation](../openspec/changes/evaluate-authenticated-local-ipc/proposal.md), [live layout](../openspec/changes/add-scoped-live-layout-actions/proposal.md), [threat model](../openspec/planning/THREAT_MODEL.md), [capabilities](../openspec/planning/CAPABILITY_MATRIX.md), and [execution contract](../openspec/planning/EXECUTION_CONTRACT.md). This document supplements those proposals with transport alternatives; no separate authority or duplicate implementation lane.
+
+Observation and actions have independent peer verification, endpoint, credential, pairing and scope. Proof is bounded to the exact OS, client, distribution signature and entitlement set. Privacy Mode must precede live export/apply, which rejects new requests and invalidates unconsumed approvals while privacy is active. Distinguish rejected, committed_and_verified, committed_degraded and unknown; approval consumption is not success. A completed NO-GO or INCONCLUSIVE experiment does not unblock product integration. The owner must adopt the exact transport ADR with evidence; no live endpoint or authority is granted by merging this proposed note.
