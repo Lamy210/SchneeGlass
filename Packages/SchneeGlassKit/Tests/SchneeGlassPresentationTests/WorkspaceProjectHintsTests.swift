@@ -37,3 +37,21 @@ func projectHintsIgnoreLinksDirectoriesNestedMarkersAndCaseVariants() {
   ])
   #expect(WorkspaceProjectHint.detect(in: snapshot).isEmpty)
 }
+
+@Test
+func projectHintsRecognizeAdditionalDirectChildEcosystems() {
+  let snapshot = projectSnapshot([
+    ("tsconfig.json", .regular), ("deno.jsonc", .regular), ("pubspec.yaml", .regular),
+    ("Gemfile", .regular), ("Fixture.sln", .regular), ("Fixture.csproj", .regular),
+    ("global.json", .regular),
+  ])
+  #expect(
+    WorkspaceProjectHint.detect(in: snapshot) == [
+      .typescript, .deno, .flutterDart, .ruby, .dotnet,
+    ])
+  let ignored = projectSnapshot([
+    ("tsconfig.json", .symbolicLink), ("deno.json", .directory),
+    ("nested/Fixture.csproj", .regular), ("Gemfile", .alias), ("Fixture.SLN", .regular),
+  ])
+  #expect(WorkspaceProjectHint.detect(in: ignored).isEmpty)
+}
