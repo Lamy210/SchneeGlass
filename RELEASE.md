@@ -10,7 +10,7 @@ This document defines the SchneeGlass release baseline. Unsigned or ad-hoc test 
 
 **Current decision: NO-GO for a public v0.2.0 Release until the gates below are verified.** The latest public download is v0.1.1. Source metadata is v0.2.0 / build 3, but it is **not** a published v0.2.0 Release. Developer ID signing, Apple notarization, `production-release` credentials, and the historical signed publication workflows are **not required and must not be dispatched** for the ad-hoc path.
 
-`Ad-Hoc Release Candidate` (`.github/workflows/adhoc-release-candidate.yml`) is a **manually dispatched, exact-main, testing-only** workflow. Its retained Actions artifact expires after 14 days and is not a public GitHub Release. The proposed `Publish Ad-Hoc Release` workflow is on **Draft PR #547, not yet merged into `main`**; do not attempt to dispatch it or substitute the historical `Publish Production Release` workflow.
+`Ad-Hoc Release Candidate` (`.github/workflows/adhoc-release-candidate.yml`) runs testing-only PR validation on the checked-out PR merge commit and supports manual dispatch from exact `main`. **Only a successful manual exact-main run retains a downloadable candidate artifact** (14 days); PR validation does not retain one. Neither event publishes a GitHub Release. The proposed `Publish Ad-Hoc Release` workflow is on **Draft PR #547, not yet merged into `main`**; do not attempt to dispatch it or substitute the historical `Publish Production Release` workflow.
 
 ### Required gates and evidence
 
@@ -163,7 +163,7 @@ The workflow:
 9. records non-production `BUILD_INFO.txt`
 10. on manual `main` dispatch only, uploads the candidate as a short-lived Actions artifact
 
-The ad-hoc candidate is useful for Manual QA before Developer ID credentials are available, but it is **not** production evidence:
+The ad-hoc candidate is useful for Manual QA under the active ADR-0011 distribution policy. It is **not** evidence for the historical Developer ID publication path:
 
 - it is not Developer ID signed
 - it is not Apple notarized
@@ -171,7 +171,7 @@ The ad-hoc candidate is useful for Manual QA before Developer ID credentials are
 - it must not be passed to the immutable production publication workflow
 - its `BUILD_INFO.txt` does not satisfy the production `RELEASE_EVIDENCE.txt` contract
 
-Production publication still requires a fresh successful `Production Release Candidate` from current `main` plus the Issue #33 governance / credential / Manual QA gates.
+The active ad-hoc public release path requires the R02/R03/R04/Publish gates at the top of this document, including a fresh manual exact-main ad-hoc candidate, human QA and explicit owner dispatch after #547 is integrated. The following historical Developer ID production path and Issue #33 credential requirements are inactive; do not dispatch those workflows for the current ad-hoc release.
 
 
 ## Historical Developer ID production candidate workflow (inactive)
