@@ -5,7 +5,7 @@
 
 ## What Changes
 - 優先度 P1。状態 Proposed。
-- 依存: add-radial-launcher-core。
+- 依存: add-radial-launcher-core, add-radial-launcher-customization。
 - 既存安全性・配布ゲート・認可を変更しない。
 
 ## Capabilities

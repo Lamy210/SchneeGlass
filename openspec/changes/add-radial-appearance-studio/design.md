@@ -15,3 +15,6 @@ macOS 26 Liquid Glassは利用可能性確認後の候補、macOS 15は既存mat
 
 ## Validation and rollout
 依存確認後に実装し、純粋fixture、exact-head CI、該当native QA、scenario証跡を記録。全scenarioはNOT RUN。未検証条件をPASSとせず、機能無効化をfallbackとする。
+
+## 規範的追加契約
+material、色、opacity、animation等の表示値とgeometryを分離するが、サイズ/形状変更では描画・hit-test・AXのgeometry revisionを原子的に一致させる。旧選択は失効し、新revisionの再選択を要求。入力可能な領域を不可視にしない。高contrast/文字拡大/Reduce Transparency/MotionはOS優先、判読性を保てない場合は等価listへfallback。外観保存は既存CAS/recovery結果に従う。

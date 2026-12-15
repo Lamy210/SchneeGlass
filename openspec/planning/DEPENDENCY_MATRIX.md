@@ -30,7 +30,7 @@
 | [add-scoped-live-layout-actions](../changes/add-scoped-live-layout-actions/proposal.md) | P3 | evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery, add-privacy-mode |
 | [add-radial-launcher-core](../changes/add-radial-launcher-core/proposal.md) | P1 | add-launcher-glass, add-privacy-mode |
 | [add-radial-launcher-customization](../changes/add-radial-launcher-customization/proposal.md) | P1 | add-radial-launcher-core, introduce-typed-glass-schema |
-| [add-radial-launcher-gestures](../changes/add-radial-launcher-gestures/proposal.md) | P1 | add-radial-launcher-core |
+| [add-radial-launcher-gestures](../changes/add-radial-launcher-gestures/proposal.md) | P1 | add-radial-launcher-core, add-radial-launcher-customization |
 | [add-context-aware-radial-launcher](../changes/add-context-aware-radial-launcher/proposal.md) | P2 | add-radial-launcher-customization, add-cross-glass-search, add-privacy-mode |
 | [add-developer-radial-actions](../changes/add-developer-radial-actions/proposal.md) | P2 | add-radial-launcher-core, add-worktree-observation, add-spec-and-prompt-workflow, add-named-workspace-persistence, add-privacy-mode |
 | [add-agent-radial-integration](../changes/add-agent-radial-integration/proposal.md) | P2 | add-radial-launcher-core, add-agent-session-observation, add-agent-attention-inbox, add-privacy-mode |

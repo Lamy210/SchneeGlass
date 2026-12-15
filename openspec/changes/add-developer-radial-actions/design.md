@@ -15,3 +15,6 @@ Git/Worktree/OpenSpec/Workspaceの既存承認済みread-only情報と明示hand
 
 ## Validation and rollout
 依存確認後に実装し、純粋fixture、exact-head CI、該当native QA、scenario証跡を記録。全scenarioはNOT RUN。未検証条件をPASSとせず、機能無効化をfallbackとする。
+
+## 規範的追加契約
+Developer Ringは共通Action Catalogの既存Use Caseへの型付き参照のみ。Git adapterのversion/OS/scope/entitlements/証跡に紐づいたowner GOとWorktree observationの完了を要求。staleとscope失効を区別し、scope失効は候補・件数・AX・cacheを直ちに失効、Privacy deny/maskをPartialより優先する。Workspaceは既存の明示承認・CAS・commit/recovery結果に従い、Radialで確認代行しない。Terminalは外部app登録へのhandoffのみ。登録されたWorktree ActionKeyのgenerationが変われば旧slotから実行不能とする。

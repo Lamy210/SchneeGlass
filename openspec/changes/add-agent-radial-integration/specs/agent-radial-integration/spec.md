@@ -11,7 +11,7 @@ Agent Ringの観測可能な契約を定義する。既存の非破壊・権限�
 - **THEN** 既存projectionとbudgetの範囲で状態とfreshnessを表示する
 
 #### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S02
-- **WHEN** heartbeat欠落・再接続・ID再利用が発生する
+- **WHEN** 契約済みheartbeat欠落・再接続・ID再利用が発生する
 - **THEN** stale/unknownを表示し旧generationを操作対象にしない
 
 #### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S03
@@ -24,4 +24,24 @@ Agent Ringの観測可能な契約を定義する。既存の非破壊・権限�
 
 #### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S05
 - **WHEN** Privacy開始・source失効・過負荷が生じる
-- **THEN** 候補をmask/denyまたはPartialにし、既存copy/recoveryを妨げない
+- **THEN** Privacyはdeny/mask、source失効は旧projection破棄、過負荷だけをPartialとして区別し既存copy/recoveryを妨げない
+
+#### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S06
+- **WHEN** StopまたはPermissionRequestだけを観測する
+- **THEN** turn stoppedまたはAttention候補として表示しDone・承認済みと推論しない
+
+#### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S07
+- **WHEN** heartbeat契約のないsourceが無通信になる
+- **THEN** Last observed/UnknownのみとしStaleやDoneを独自推論しない
+
+#### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S08
+- **WHEN** sequence gap・順序不明・Status Line単独が発生する
+- **THEN** 観測正本のUnknownまたはmetricsを維持し稼働状態を復旧しない
+
+#### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S09
+- **WHEN** SessionEnd後の遅延event・source epoch更新・旧generationが届く
+- **THEN** 旧projection/選択を破棄しセッションを復活させない
+
+#### Scenario: ADD-AGENT-RADIAL-INTEGRATION-01-S10
+- **WHEN** 未承認source/versionまたはPrivacy中の観測を受ける
+- **THEN** 前者はUnsupported、後者はdeny/maskとし機密名・件数を漏らさない

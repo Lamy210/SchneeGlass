@@ -12,3 +12,5 @@ CLI: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.1.1 / https://github
 [統合証跡](INTEGRATION_EVIDENCE.md) はmainへの部分実装と検証済み範囲の台帳。CIの成功は実機QAや未承認の機能のGOではない。
 
 Radial Launcher: [共通契約](RADIAL_LAUNCHER_CONTRACT.md) / [拡張機能台帳](RADIAL_FEATURE_CATALOG.md)。旧384 IDは変更しない。
+
+Radial拡張台帳は check_plan.py でChange/Requirement/IDの対応と欠落・重複を構造検証する。旧384 IDは独立して保持。Radialの規範は採用前の提案であり、全scenarioがNOT RUN。

@@ -20,8 +20,28 @@ Context Ring・Smart Ring・検索の観測可能な契約を定義する。既�
 
 #### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S04
 - **WHEN** Privacy開始・opt-out・resetが発生する
-- **THEN** 機密候補と履歴利用を停止し、resetで履歴を消去する
+- **THEN** Privacyは収集・利用を停止し候補を秘匿、opt-out/resetは履歴を削除し再利用しない
 
 #### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S05
 - **WHEN** 過負荷・stale snapshot・対象権限失効が発生する
 - **THEN** Partial/Unavailableまたは固定Ringへ縮退し実行時に再検証する
+
+#### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S06
+- **WHEN** overlay activationでfrontmost appがSchneeGlassに変わる
+- **THEN** activation前に取得したsession contextを使用し取得不能時は固定Ring
+
+#### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S07
+- **WHEN** Privacy中にActionを確定または履歴更新callbackが届く
+- **THEN** 履歴収集・更新・利用を行わない
+
+#### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S08
+- **WHEN** opt-out/resetの保存に失敗する
+- **THEN** 履歴を即時利用停止しrecovery成功まで再利用しない
+
+#### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S09
+- **WHEN** 30日経過・時計後退・時計前進を別fixtureで検証する
+- **THEN** 期限切れを除外し時計異常時は利用停止、期限切れは復活しない
+
+#### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S10
+- **WHEN** Action削除・同名再登録・suggestion枠不足が発生する
+- **THEN** 旧履歴を再bindせず固定slotは移動しない

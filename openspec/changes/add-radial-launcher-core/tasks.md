@@ -14,3 +14,15 @@
 
 ## 3. 完了条件
 - [ ] 3.1 exact-head CI、該当native QA/owner判定、rollback/fallbackを記録。未実装deltaをarchiveしない。
+
+## 4. 追加レビュー受入条件
+- [ ] 4.1 ADD-RADIAL-LAUNCHER-CORE-01-S07 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.2 ADD-RADIAL-LAUNCHER-CORE-01-S08 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.3 ADD-RADIAL-LAUNCHER-CORE-01-S09 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.4 ADD-RADIAL-LAUNCHER-CORE-01-S10 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.5 ADD-RADIAL-LAUNCHER-CORE-01-S11 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.6 ADD-RADIAL-LAUNCHER-CORE-01-S12 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.7 ADD-RADIAL-LAUNCHER-CORE-01-S13 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.8 ADD-RADIAL-LAUNCHER-CORE-01-S14 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.9 ADD-RADIAL-LAUNCHER-CORE-01-S15 を独立fixtureで検証し、個々の異常ケースの証跡を記録。
+- [ ] 4.10 ADD-RADIAL-LAUNCHER-CORE-01-S16 を独立fixtureで検証し、個々の異常ケースの証跡を記録。

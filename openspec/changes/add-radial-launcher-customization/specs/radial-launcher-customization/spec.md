@@ -16,7 +16,7 @@
 
 #### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S03
 - **WHEN** Cancelまたは保存競合・disk failureが発生する
-- **THEN** 未確定draftを破棄または明示失敗とし、既存設定を維持する
+- **THEN** Cancelまたはcommit前に確定した失敗は旧世代を維持し、commit可否不明はunknown/recoveryへ進む
 
 #### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S04
 - **WHEN** 旧設定・壊れた設定・未来schemaで起動する
@@ -25,3 +25,23 @@
 #### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S05
 - **WHEN** Ringを切り替えたり項目を削除する
 - **THEN** 旧revisionの選択を失効させ、重複表示名でも安定IDで識別する
+
+#### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S06
+- **WHEN** 既存slotの対象が消失し同名対象が再登録される
+- **THEN** 旧generationをdisabled placeholderにし明示再登録なしで再bindしない
+
+#### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S07
+- **WHEN** commit直後のcrashまたは応答喪失が生じる
+- **THEN** unknown/recoveryとして確定世代をreadbackし、旧世代を勝手に復元しない
+
+#### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S08
+- **WHEN** 旧writerが新schemaに書き込もうとする
+- **THEN** 元bytesを保全し既存migration gateに従い拒否する
+
+#### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S09
+- **WHEN** 孤立Ring・共有child・missing child・leaf/submenu兼用を別fixtureで保存する
+- **THEN** 全transactionを拒否する
+
+#### Scenario: ADD-RADIAL-LAUNCHER-CUSTOMIZATION-01-S10
+- **WHEN** 8 Ring・8 slot・深さ2・64参照の各境界と超過を検証する
+- **THEN** 上限内のみ受理し上限超過は旧世代を維持する

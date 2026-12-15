@@ -24,4 +24,12 @@
 
 #### Scenario: EVALUATE-RADIAL-PLUGIN-SDK-01-S05
 - **WHEN** 評価が完了する
-- **THEN** 比較表・残余risk・owner判定条件を記録し、GOと製品実装完了を混同しない
+- **THEN** 宣言型descriptorだけの判定範囲と残余riskを記録し、外部processの認証・隔離は未証明として別PoCへ延期する
+
+#### Scenario: EVALUATE-RADIAL-PLUGIN-SDK-01-S06
+- **WHEN** descriptorが既存ActionKeyを偽装し未知generationを指定する
+- **THEN** 自己申告identityを信頼せず拒否する
+
+#### Scenario: EVALUATE-RADIAL-PLUGIN-SDK-01-S07
+- **WHEN** 宣言型fixtureがすべて成功する
+- **THEN** 外部processの認証・隔離・実行権限は未証明のまま維持し製品pluginを有効化しない

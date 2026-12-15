@@ -15,3 +15,6 @@ SDKの採用可否をsynthetic fixtureのみで評価。第三者コードのロ
 
 ## Validation and rollout
 依存確認後に実装し、純粋fixture、exact-head CI、該当native QA、scenario証跡を記録。全scenarioはNOT RUN。未検証条件をPASSとせず、機能無効化をfallbackとする。
+
+## 規範的追加契約
+本変更のGOはsynthetic fixtureによる宣言型descriptorの解析・allowlist・拒否/失効・有界資源の評価に限る。compile-time allowlistは比較対象、外部processは設計比較のみで認証/隔離はINCONCLUSIVE（未評価）と記録する。descriptorが自己申告するidentityはauthorityでなく、既存登録済みActionKey参照のみ、任意コード、dynamic loading、credential、network、IPC、独自scopeを許可しない。fixture結果で第三者process、plugin配布、Action ChainのGOを発行しない。将来は独立変更と該当owner GO。

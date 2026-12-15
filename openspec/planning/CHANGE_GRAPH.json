@@ -321,6 +321,10 @@
         {
           "id": "add-radial-launcher-core",
           "requires": "completed"
+        },
+        {
+          "id": "add-radial-launcher-customization",
+          "requires": "completed"
         }
       ],
       "kind": "product",

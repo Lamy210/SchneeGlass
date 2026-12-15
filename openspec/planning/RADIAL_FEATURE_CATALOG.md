@@ -12,3 +12,5 @@
 | RADIAL-08 | 拡張SDKの隔離評価 | Proposed | evaluate-radial-plugin-sdk | EVALUATE-RADIAL-PLUGIN-SDK-01 |
 
 Action Chain、外部ウィンドウ操作、サムネイル、単体製品配布はDeferred。独立OpenSpec・安全レビューなしに実行しない。
+
+GuardはRADIAL-01〜08と各active ChangeのRequirementを一対一照合する。新規拡張やarchive時は明示的にGuardと台帳の対象範囲をレビューし更新する。旧384 IDへの混入は禁止。

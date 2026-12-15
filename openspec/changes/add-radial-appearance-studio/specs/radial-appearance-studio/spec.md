@@ -8,7 +8,7 @@ Radial外観Studioの観測可能な契約を定義する。既存の非破壊�
 
 #### Scenario: ADD-RADIAL-APPEARANCE-STUDIO-01-S01
 - **WHEN** テーマ・透過率・サイズ・形状をpreviewする
-- **THEN** 選択領域とAction IDの対応を維持し未確定設定を永続化しない
+- **THEN** 描画とhit-testを同一geometry revisionに揃え、geometry変更時は未確定選択を失効し未保存設定を永続化しない
 
 #### Scenario: ADD-RADIAL-APPEARANCE-STUDIO-01-S02
 - **WHEN** SaveまたはCancelを行う
@@ -25,3 +25,11 @@ Radial外観Studioの観測可能な契約を定義する。既存の非破壊�
 #### Scenario: ADD-RADIAL-APPEARANCE-STUDIO-01-S05
 - **WHEN** 設定破損・描画過負荷・画面サイズ不足が発生する
 - **THEN** 安全な既定外観/リストへ縮退し不正な設定を自動上書きしない
+
+#### Scenario: ADD-RADIAL-APPEARANCE-STUDIO-01-S06
+- **WHEN** pointer選択中にサイズまたは形状を変更する
+- **THEN** 旧選択を失効し描画とhit-testとAXを同一revisionへ更新する
+
+#### Scenario: ADD-RADIAL-APPEARANCE-STUDIO-01-S07
+- **WHEN** opacity・色・文字拡大で判読性を維持できない
+- **THEN** OS設定を優先して等価listまたは安全materialへ縮退する

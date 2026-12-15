@@ -16,3 +16,6 @@
 
 ## Radial追加予算（初期案・未実測）
 同時overlay 1、8 Ring/各8 slot/全体64参照、深さ2。hidden時にRadial固有pollなし、既存scheduler/Agent/Git/Search上限を再利用。表示p95 100ms以下（warm、hotkeyから初回描画）、選択更新p95 16.7ms以下、追加physical footprint 32MiB以下をPoC候補とする。既存idle CPU目標・S01を維持。macOS15/26実機でedge/display/sleep/100回開閉・24h soakを測定し、監視解除、FD/メモリ回収、過負荷時リストfallbackを確認。未測定値を保証しない。
+
+### Radial測定プロトコル（提案）
+同一hardware/OS/build SHA・表示解像度/backing scale・電源状態・Reduce設定で、Radial無効baselineと有効版を比較。macOS15/26それぞれwarmup 10回後、hotkey受付（monotonic clock）から最初の選択可能描画まで100回、pointer入力から選択表示まで1000 sampleを記録、nearest-rank p95・p99・最大・欠測数を報告。cold startは別系列。選択不能・cancel/timeout・dropは成功sampleから消さず別集計。4/16 Glass、64 Agent、最大Git/Search負荷、hidden/visible、Retina/非Retina、単/複数display、list fallback、VoiceOverを区別。Physical footprint差分は同一負荷のwarm steady-state 5秒間隔60sampleのp95、peakは別記録。24h soakではFD/monitor/task/overlayが閉じた後にbaselineへ戻るか、5秒sampleと開閉回数を記録。既存S01・idle目標・copy/recoveryを優先。製品gate前に目標/許容差をowner reviewで固定し、未達・欠測は未検証/縮退、基準を後付けで下げない。誤dispatch・二重dispatchは各fixtureで0件必須。
