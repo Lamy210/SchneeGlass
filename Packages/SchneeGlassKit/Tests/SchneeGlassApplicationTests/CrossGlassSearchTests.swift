@@ -44,7 +44,10 @@ func crossGlassSearchUsesOnlyAuthorizedSnapshotsAndReportsPartial() throws {
     truncated: true)
   let second = searchSource(
     b, root: rootB,
-    items: [searchItem("report.md", in: rootB), searchItem("report-hidden", in: rootB, hidden: true)])
+    items: [
+      searchItem("report.md", in: rootB),
+      searchItem("report-hidden", in: rootB, hidden: true),
+    ])
   let all = try CrossGlassSearch.search([first, second], query: "report", authorizedIDs: [a, b])
   #expect(all.hits.map(\.displayName) == ["Report.txt", "report.md"])
   #expect(all.isPartial)
