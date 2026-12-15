@@ -55,7 +55,7 @@
 - **THEN** 名前やIDのみで再解決せずrejectedとする
 
 #### Scenario: ADD-RADIAL-LAUNCHER-CORE-01-S13
-- **WHEN** NaN・無限大・不正frameを個別入力する
+- **WHEN** NaN・無限大・不正frame・座標端点上限超過・1pt未満innerRadiusを個別入力する
 - **THEN** 選択不能として拒否しdispatchしない
 
 #### Scenario: ADD-RADIAL-LAUNCHER-CORE-01-S14

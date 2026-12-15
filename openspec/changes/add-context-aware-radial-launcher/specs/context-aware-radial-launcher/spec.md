@@ -35,8 +35,8 @@ Context Ring・Smart Ring・検索の観測可能な契約を定義する。既�
 - **THEN** 履歴収集・更新・利用を行わない
 
 #### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S08
-- **WHEN** opt-out/resetの保存に失敗する
-- **THEN** 履歴を即時利用停止しrecovery成功まで再利用しない
+- **WHEN** opt-out/reset直後に旧更新callbackが届く、またはアプリが再起動する
+- **THEN** 旧history epochを拒否し履歴を破棄、再起動後はoffで以前の履歴を読み込まない
 
 #### Scenario: ADD-CONTEXT-AWARE-RADIAL-LAUNCHER-01-S09
 - **WHEN** 30日経過・時計後退・時計前進を別fixtureで検証する
