@@ -52,7 +52,8 @@ public enum RadialLauncherGeometryPlanner {
     guard
       valid([anchor.x, anchor.y, display.x, display.y, display.width, display.height]),
       display.width > 0, display.height > 0,
-      valid([innerRadius, outerRadius]), innerRadius > 0, innerRadius < outerRadius
+      valid([display.x + display.width, display.y + display.height]),
+      valid([innerRadius, outerRadius]), innerRadius >= 1, innerRadius < outerRadius
     else {
       throw RadialLauncherGeometryError.invalidGeometry
     }
@@ -76,7 +77,9 @@ public enum RadialLauncherGeometryPlanner {
     geometry: RadialLauncherGeometry,
     enabledSlots: Set<Int>
   ) throws -> Int? {
-    guard enabledSlots.allSatisfy({ (0..<slotCount).contains($0) }) else {
+    guard enabledSlots.count <= slotCount,
+      enabledSlots.allSatisfy({ (0..<slotCount).contains($0) })
+    else {
       throw RadialLauncherGeometryError.invalidSlot
     }
     guard valid([point.x, point.y]) else {

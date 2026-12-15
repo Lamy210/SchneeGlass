@@ -122,9 +122,20 @@ func radialPlannerRejectsNonfiniteAndOutOfRangeInputs() throws {
         anchor: anchor, display: radialDisplay, outerRadius: invalid)
     }
   }
-  let invalidDisplay = GlassLayoutDisplay(x: 0, y: 0, width: -1, height: 100)
+  let invalidDisplays = [
+    GlassLayoutDisplay(x: 0, y: 0, width: -1, height: 100),
+    GlassLayoutDisplay(x: 0, y: 0, width: .infinity, height: 100),
+    GlassLayoutDisplay(x: 999_999, y: 0, width: 500, height: 500),
+    GlassLayoutDisplay(x: 0, y: 999_999, width: 500, height: 500),
+  ]
+  for display in invalidDisplays {
+    #expect(throws: RadialLauncherGeometryError.invalidGeometry) {
+      try RadialLauncherGeometryPlanner.plan(anchor: anchor, display: display)
+    }
+  }
   #expect(throws: RadialLauncherGeometryError.invalidGeometry) {
-    try RadialLauncherGeometryPlanner.plan(anchor: anchor, display: invalidDisplay)
+    try RadialLauncherGeometryPlanner.plan(
+      anchor: anchor, display: radialDisplay, innerRadius: 0.5)
   }
   let geometry = try radialGeometry()
   #expect(throws: RadialLauncherGeometryError.invalidGeometry) {
