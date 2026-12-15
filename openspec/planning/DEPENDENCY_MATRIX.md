@@ -28,5 +28,13 @@
 | [add-readonly-scm-observation](../changes/add-readonly-scm-observation/proposal.md) | P3 | add-git-status-observation |
 | [evaluate-authenticated-local-ipc](../changes/evaluate-authenticated-local-ipc/proposal.md) | P1 | なし（共通条件のみ） |
 | [add-scoped-live-layout-actions](../changes/add-scoped-live-layout-actions/proposal.md) | P3 | evaluate-authenticated-local-ipc:GO, add-magnetic-layout, add-display-layout-recovery, add-privacy-mode |
+| [add-radial-launcher-core](../changes/add-radial-launcher-core/proposal.md) | P1 | add-launcher-glass, add-privacy-mode |
+| [add-radial-launcher-customization](../changes/add-radial-launcher-customization/proposal.md) | P1 | add-radial-launcher-core, introduce-typed-glass-schema |
+| [add-radial-launcher-gestures](../changes/add-radial-launcher-gestures/proposal.md) | P1 | add-radial-launcher-core |
+| [add-context-aware-radial-launcher](../changes/add-context-aware-radial-launcher/proposal.md) | P2 | add-radial-launcher-customization, add-cross-glass-search, add-privacy-mode |
+| [add-developer-radial-actions](../changes/add-developer-radial-actions/proposal.md) | P2 | add-radial-launcher-core, add-worktree-observation, add-spec-and-prompt-workflow, add-named-workspace-persistence, add-privacy-mode |
+| [add-agent-radial-integration](../changes/add-agent-radial-integration/proposal.md) | P2 | add-radial-launcher-core, add-agent-session-observation, add-agent-attention-inbox, add-privacy-mode |
+| [add-radial-appearance-studio](../changes/add-radial-appearance-studio/proposal.md) | P2 | add-radial-launcher-customization, extend-appearance-controls |
+| [evaluate-radial-plugin-sdk](../changes/evaluate-radial-plugin-sdk/proposal.md) | P3 | add-radial-launcher-core, add-privacy-mode |
 共通ゲート: baseline/validationの採用は製品変更のmain統合前に確認。baselineとvalidation自身にはこの共通ゲートを適用しない。隔離調査、synthetic fixture、純粋Domainは先行可。全体のP0公開条件は独立。Agent観測はGit/Liveに依存しない。明示Worktree紐付けとDeveloper合成ビューは後続変更（両adapter必要）。外観の個別設定は既存ストアのみ、複数ストアをまたぐ一括設定はWorkspace migration採用後。共有Coordinator/locale/schemaは単一integratorが直列統合。
 依存の表・proposal・designの宣言はGuardで照合する。宣言の重複、欠損、リンク先不一致、GOの欠落を拒否する。graphは引き続き正本。

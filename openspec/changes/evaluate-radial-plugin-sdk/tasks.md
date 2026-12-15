@@ -1,0 +1,15 @@
+## 1. 開始条件
+- [ ] 1.1 最新main/PR/ADR、依存・必要なowner GO・strict検証、担当branchを記録。
+
+## 2. 実装・検証
+- [ ] 2.1 designの境界・予算・状態遷移をpure fixtureで検証し、既存Use Caseとの重複を除く。
+- [ ] 2.2 隔離評価と比較・判定・fallbackを記録。本番機能を追加しない。
+- [ ] 2.3 EVALUATE-RADIAL-PLUGIN-SDK-01-S01 の期待/実測・test path・証跡SHAを対応付ける。
+- [ ] 2.4 EVALUATE-RADIAL-PLUGIN-SDK-01-S02 の期待/実測・test path・証跡SHAを対応付ける。
+- [ ] 2.5 EVALUATE-RADIAL-PLUGIN-SDK-01-S03 の期待/実測・test path・証跡SHAを対応付ける。
+- [ ] 2.6 EVALUATE-RADIAL-PLUGIN-SDK-01-S04 の期待/実測・test path・証跡SHAを対応付ける。
+- [ ] 2.7 EVALUATE-RADIAL-PLUGIN-SDK-01-S05 の期待/実測・test path・証跡SHAを対応付ける。
+- [ ] 2.8 EVALUATE-RADIAL-PLUGIN-SDK-01 の全scenarioを個別レビュー。
+
+## 3. 完了条件
+- [ ] 3.1 exact-head CI、該当native QA/owner判定、rollback/fallbackを記録。未実装deltaをarchiveしない。
