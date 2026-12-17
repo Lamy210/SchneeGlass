@@ -100,7 +100,8 @@ func partialRemovalDuringPeekRetainsOnlyCurrentTargets() throws {
   let a = GlassID()
   let b = GlassID()
   var overlay = DesktopGlassTransientPresentation()
-  let tokenCandidate = overlay.beginPeek(ids: [a, b], peekEligibleIDs: [a, b], currentIDs: [a, b])
+  let tokenCandidate = overlay.beginPeek(
+    ids: [a, b], peekEligibleIDs: [a, b], currentIDs: [a, b])
   let token = try #require(tokenCandidate)
   overlay.retainGlasses([b])
   #expect(
