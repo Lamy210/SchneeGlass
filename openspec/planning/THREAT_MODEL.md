@@ -15,3 +15,6 @@
 ## 採用ゲートと通信の所有者
 観測と操作は独立のOS peer proof、pairing UI、credential store、audience、session、endpointを持つ。transport実装のコード再利用は許すが、認証・grant・request dispatchは共有しない。操作grant発行はtrusted native UIのみ。登録・失効UIを持ち、失効時は同一serialized ownerでadmissionとapprovalを閉じる。認証前にもconnection/bytes/time budgetを設定。秘密を送る前に接続先identityを検証し、未検証のendpointにcredentialを送信しない。secretをargv/env/ログ/共有ファイルに置く方式は不採用。peer proofとsecretの配布・保持が証明不能ならNO-GO。フレームparseはサイズ確認後、未知version/typeはreject。IPC request IDはcorrelationのみでauthorityではない。
 本番のacceptanceはPoCの組合せごと（OS、署名/配布方式、transport、client、entitlements）に限定。無署名開発環境の成功をad-hoc公開版の証明に流用しない。検証対象外はUnsupported。
+
+## Radial Launcher追加境界
+誤起動（dead zone・明示確定・one-shot）、stale selection（session/revision/対象再検証）、偽descriptor（Action ID allowlist、未知field拒否）、Privacy遷移（選択失効・projection）、focus/画面切断（cancel）、overlayの入力漏れ（既存shortcut・local eventのみ）、未知handoff（retry禁止）を検証。第三者pluginや任意commandは製品対象外。
