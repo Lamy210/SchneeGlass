@@ -65,7 +65,9 @@ func removedGlassAndStalePeekReleaseCannotRestoreOldState() throws {
   let freshCandidate = overlay.beginPeek(ids: [b], eligibleIDs: [b], currentIDs: [a, b])
   let fresh = try #require(freshCandidate)
   overlay.endPeek(old)
-  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [a, b]) == .expanded)
+  #expect(
+    overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [a, b]) == .expanded
+  )
   #expect(overlay.mode(for: a, baseVisible: true, eligible: true, currentIDs: [a, b]) == .expanded)
   overlay.cancelPeek()
   #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [a, b]) == .hidden)
