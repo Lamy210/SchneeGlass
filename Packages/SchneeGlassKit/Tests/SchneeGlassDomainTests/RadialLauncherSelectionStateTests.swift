@@ -1,0 +1,120 @@
+import SchneeGlassDomain
+import Testing
+
+@Test
+func radialSelectionStartsWithoutSelectionAndRejectsRepeatedOpen() throws {
+  var state = RadialLauncherSelectionState()
+  #expect(state.presentation == nil)
+  let candidate = state.present(enabledSlots: [0, 7])
+  let token = try #require(candidate)
+  #expect(state.presentation?.selectedSlot == nil)
+  let selected = state.select(7, in: token)
+  #expect(selected)
+  let repeated = state.present(enabledSlots: [1])
+  #expect(repeated == nil)
+  #expect(state.presentation?.token == token)
+  #expect(state.presentation?.enabledSlots == [0, 7])
+  #expect(state.presentation?.selectedSlot == 7)
+}
+
+@Test
+func radialSelectionClearsOnDeadZoneAndUnavailableSlots() throws {
+  var state = RadialLauncherSelectionState()
+  let candidate = state.present(enabledSlots: [0, 7])
+  let token = try #require(candidate)
+  for unavailable in [1, -1, 8] {
+    let selected = state.select(0, in: token)
+    #expect(selected)
+    let rejected = state.select(unavailable, in: token)
+    #expect(!rejected)
+    #expect(state.presentation?.selectedSlot == nil)
+  }
+  let selected = state.select(7, in: token)
+  #expect(selected)
+  let cleared = state.select(nil, in: token)
+  #expect(cleared)
+  #expect(state.presentation?.selectedSlot == nil)
+}
+
+@Test
+func radialSelectionRevisionInvalidatesEvenWhenSlotSetIsUnchanged() throws {
+  var state = RadialLauncherSelectionState()
+  let candidate = state.present(enabledSlots: [0, 7])
+  let old = try #require(candidate)
+  let selected = state.select(0, in: old)
+  #expect(selected)
+  let replacement = state.replaceProjection(for: old, enabledSlots: [0, 7])
+  let fresh = try #require(replacement)
+  #expect(fresh != old)
+  #expect(state.presentation?.selectedSlot == nil)
+  let staleSelection = state.select(7, in: old)
+  #expect(!staleSelection)
+  let staleCancel = state.cancel(old)
+  #expect(!staleCancel)
+  let staleReplacement = state.replaceProjection(for: old, enabledSlots: [8])
+  #expect(staleReplacement == nil)
+  let freshSelection = state.select(7, in: fresh)
+  #expect(freshSelection)
+  #expect(state.presentation?.token == fresh)
+  #expect(state.presentation?.selectedSlot == 7)
+}
+
+@Test
+func radialSelectionClosedSessionCannotAffectReopenedSession() throws {
+  var state = RadialLauncherSelectionState()
+  let candidate = state.present(enabledSlots: [0])
+  let old = try #require(candidate)
+  let cancelled = state.cancel(old)
+  #expect(cancelled)
+  #expect(state.presentation == nil)
+  let staleSelect = state.select(0, in: old)
+  #expect(!staleSelect)
+  let replacement = state.present(enabledSlots: [0])
+  let fresh = try #require(replacement)
+  #expect(fresh != old)
+  let staleCancel = state.cancel(old)
+  #expect(!staleCancel)
+  let staleProjection = state.replaceProjection(for: old, enabledSlots: [7])
+  #expect(staleProjection == nil)
+  #expect(state.presentation?.token == fresh)
+  #expect(state.presentation?.selectedSlot == nil)
+}
+
+@Test
+func radialSelectionInvalidProjectionClosesCurrentRevision() throws {
+  var state = RadialLauncherSelectionState()
+  let invalid = state.present(enabledSlots: [-1, 8])
+  #expect(invalid == nil)
+  #expect(state.presentation == nil)
+  let candidate = state.present(enabledSlots: [0])
+  let token = try #require(candidate)
+  let selected = state.select(0, in: token)
+  #expect(selected)
+  let invalidReplacement = state.replaceProjection(for: token, enabledSlots: [8])
+  #expect(invalidReplacement == nil)
+  #expect(state.presentation == nil)
+  let delayed = state.replaceProjection(for: token, enabledSlots: [0])
+  #expect(delayed == nil)
+  #expect(state.presentation == nil)
+}
+
+@Test
+func radialSelectionAuthoritativeInvalidationDropsProjectionAndSelection() throws {
+  var state = RadialLauncherSelectionState()
+  let candidate = state.present(enabledSlots: [0])
+  let old = try #require(candidate)
+  let selected = state.select(0, in: old)
+  #expect(selected)
+  state.invalidate()
+  #expect(state.presentation == nil)
+  state.invalidate()
+  let delayed = state.select(0, in: old)
+  #expect(!delayed)
+  let empty = state.present(enabledSlots: [])
+  let fresh = try #require(empty)
+  #expect(fresh != old)
+  let unavailable = state.select(0, in: fresh)
+  #expect(!unavailable)
+  #expect(state.presentation?.enabledSlots.isEmpty == true)
+  #expect(state.presentation?.selectedSlot == nil)
+}
