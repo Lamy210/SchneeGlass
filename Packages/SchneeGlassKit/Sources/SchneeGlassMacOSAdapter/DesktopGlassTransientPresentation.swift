@@ -34,15 +34,15 @@ public struct DesktopGlassTransientPresentation: Sendable {
     }
   }
 
-  /// Revoked eligibility closes the affected Peek targets, even if they later
+  /// Revoked Peek eligibility closes the affected Peek targets, even if they later
   /// become eligible again. The coordinator must call this on each authority
   /// transition, before rendering, and cancel on global privacy/focus changes.
-  public mutating func reconcileEligibility(
-    _ eligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
+  public mutating func reconcilePeekEligibility(
+    _ peekEligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
   ) {
     retainGlasses(currentIDs)
     if var current = peek {
-      current.ids.formIntersection(eligibleIDs)
+      current.ids.formIntersection(peekEligibleIDs)
       peek = current.ids.isEmpty ? nil : current
     }
   }
@@ -64,13 +64,13 @@ public struct DesktopGlassTransientPresentation: Sendable {
   }
 
   /// One explicit Peek at a time, with an opaque token for stale release callbacks.
-  /// Eligibility is supplied by the coordinator; this model never discovers panels.
+  /// Peek eligibility is supplied by the coordinator; this model never discovers panels.
   public mutating func beginPeek(
-    ids: Set<GlassID>, eligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
+    ids: Set<GlassID>, peekEligibleIDs: Set<GlassID>, currentIDs: Set<GlassID>
   ) -> PeekToken? {
-    reconcileEligibility(eligibleIDs, currentIDs: currentIDs)
+    reconcilePeekEligibility(peekEligibleIDs, currentIDs: currentIDs)
     guard peek == nil, !ids.isEmpty,
-      ids.isSubset(of: currentIDs), ids.isSubset(of: eligibleIDs)
+      ids.isSubset(of: currentIDs), ids.isSubset(of: peekEligibleIDs)
     else {
       return nil
     }
@@ -92,13 +92,17 @@ public struct DesktopGlassTransientPresentation: Sendable {
     peek = nil
   }
 
+  /// Panel permission is a hard gate for both base and transient presentation.
+  /// Peek eligibility is narrower: loss of access can forbid transient unveiling
+  /// while an already-visible sanitized recovery panel remains available.
   public func mode(
-    for id: GlassID, baseVisible: Bool, eligible: Bool, currentIDs: Set<GlassID>
+    for id: GlassID, baseVisible: Bool, panelPresentationAllowed: Bool,
+    peekEligible: Bool, currentIDs: Set<GlassID>
   ) -> Mode {
-    guard eligible, currentIDs.contains(id) else {
+    guard panelPresentationAllowed, currentIDs.contains(id) else {
       return .hidden
     }
-    if peek?.ids.contains(id) == true {
+    if peekEligible, peek?.ids.contains(id) == true {
       return .expanded
     }
     guard baseVisible else {

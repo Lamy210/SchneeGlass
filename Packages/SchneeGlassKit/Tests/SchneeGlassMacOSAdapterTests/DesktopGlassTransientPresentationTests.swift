@@ -13,21 +13,29 @@ func peekDoesNotReplaceBaseVisibilityOrCollapse() throws {
   base.hideAll()
   let mutationResult1 = overlay.setCollapsed(true, for: a, currentIDs: ids)
   #expect(mutationResult1)
-  let tokenCandidate = overlay.beginPeek(ids: [a], eligibleIDs: ids, currentIDs: ids)
+  let tokenCandidate = overlay.beginPeek(ids: [a], peekEligibleIDs: ids, currentIDs: ids)
   let token = try #require(tokenCandidate)
   #expect(
     overlay.mode(
-      for: a, baseVisible: base.presentsPanel(for: a), eligible: true, currentIDs: ids) == .expanded
+      for: a, baseVisible: base.presentsPanel(for: a),
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .expanded
   )
   #expect(
     overlay.mode(
-      for: b, baseVisible: base.presentsPanel(for: b), eligible: true, currentIDs: ids) == .hidden
+      for: b, baseVisible: base.presentsPanel(for: b),
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .hidden
   )
   #expect(!base.presentsPanel(for: a))
   overlay.endPeek(token)
-  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: ids) == .hidden)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .hidden)
   base.showAll()
-  #expect(overlay.mode(for: a, baseVisible: true, eligible: true, currentIDs: ids) == .collapsed)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: true,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .collapsed)
 }
 
 @Test
@@ -35,18 +43,21 @@ func peekRejectsUnknownTargetsAndIneligiblePanels() throws {
   let a = GlassID()
   let b = GlassID()
   var overlay = DesktopGlassTransientPresentation()
-  let mutationResult2 = overlay.beginPeek(ids: [], eligibleIDs: [a], currentIDs: [a])
+  let mutationResult2 = overlay.beginPeek(ids: [], peekEligibleIDs: [a], currentIDs: [a])
   #expect(mutationResult2 == nil)
-  let mutationResult3 = overlay.beginPeek(ids: [b], eligibleIDs: [a, b], currentIDs: [a])
+  let mutationResult3 = overlay.beginPeek(ids: [b], peekEligibleIDs: [a, b], currentIDs: [a])
   #expect(mutationResult3 == nil)
-  let mutationResult4 = overlay.beginPeek(ids: [a], eligibleIDs: [], currentIDs: [a])
+  let mutationResult4 = overlay.beginPeek(ids: [a], peekEligibleIDs: [], currentIDs: [a])
   #expect(mutationResult4 == nil)
   let mutationResult5 = overlay.setCollapsed(true, for: b, currentIDs: [a])
   #expect(!mutationResult5)
-  let tokenCandidate = overlay.beginPeek(ids: [a], eligibleIDs: [a], currentIDs: [a])
+  let tokenCandidate = overlay.beginPeek(ids: [a], peekEligibleIDs: [a], currentIDs: [a])
   let token = try #require(tokenCandidate)
-  #expect(overlay.mode(for: a, baseVisible: true, eligible: false, currentIDs: [a]) == .hidden)
-  let mutationResult6 = overlay.beginPeek(ids: [a], eligibleIDs: [a], currentIDs: [a])
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: true,
+      panelPresentationAllowed: true, peekEligible: false, currentIDs: [a]) == .expanded)
+  let mutationResult6 = overlay.beginPeek(ids: [a], peekEligibleIDs: [a], currentIDs: [a])
   #expect(mutationResult6 == nil)
   overlay.endPeek(token)
 }
@@ -58,19 +69,29 @@ func removedGlassAndStalePeekReleaseCannotRestoreOldState() throws {
   var overlay = DesktopGlassTransientPresentation()
   let mutationResult7 = overlay.setCollapsed(true, for: a, currentIDs: [a])
   #expect(mutationResult7)
-  let oldCandidate = overlay.beginPeek(ids: [a], eligibleIDs: [a], currentIDs: [a])
+  let oldCandidate = overlay.beginPeek(ids: [a], peekEligibleIDs: [a], currentIDs: [a])
   let old = try #require(oldCandidate)
   overlay.retainGlasses([b])
-  #expect(overlay.mode(for: a, baseVisible: true, eligible: true, currentIDs: [b]) == .hidden)
-  let freshCandidate = overlay.beginPeek(ids: [b], eligibleIDs: [b], currentIDs: [a, b])
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: true,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [b]) == .hidden)
+  let freshCandidate = overlay.beginPeek(ids: [b], peekEligibleIDs: [b], currentIDs: [a, b])
   let fresh = try #require(freshCandidate)
   overlay.endPeek(old)
   #expect(
-    overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [a, b]) == .expanded
-  )
-  #expect(overlay.mode(for: a, baseVisible: true, eligible: true, currentIDs: [a, b]) == .expanded)
+    overlay.mode(
+      for: b, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [a, b]) == .expanded)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: true,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [a, b]) == .expanded)
   overlay.cancelPeek()
-  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [a, b]) == .hidden)
+  #expect(
+    overlay.mode(
+      for: b, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [a, b]) == .hidden)
   overlay.endPeek(fresh)
 }
 
@@ -79,13 +100,22 @@ func partialRemovalDuringPeekRetainsOnlyCurrentTargets() throws {
   let a = GlassID()
   let b = GlassID()
   var overlay = DesktopGlassTransientPresentation()
-  let tokenCandidate = overlay.beginPeek(ids: [a, b], eligibleIDs: [a, b], currentIDs: [a, b])
+  let tokenCandidate = overlay.beginPeek(ids: [a, b], peekEligibleIDs: [a, b], currentIDs: [a, b])
   let token = try #require(tokenCandidate)
   overlay.retainGlasses([b])
-  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: [a, b]) == .hidden)
-  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [b]) == .expanded)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [a, b]) == .hidden)
+  #expect(
+    overlay.mode(
+      for: b, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [b]) == .expanded)
   overlay.endPeek(token)
-  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: [b]) == .hidden)
+  #expect(
+    overlay.mode(
+      for: b, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: [b]) == .hidden)
 }
 
 @Test
@@ -94,15 +124,89 @@ func lostEligibilityDoesNotReopenPeekWhenAccessReturns() throws {
   let b = GlassID()
   let ids: Set<GlassID> = [a, b]
   var overlay = DesktopGlassTransientPresentation()
-  let tokenCandidate = overlay.beginPeek(ids: ids, eligibleIDs: ids, currentIDs: ids)
+  let tokenCandidate = overlay.beginPeek(ids: ids, peekEligibleIDs: ids, currentIDs: ids)
   let token = try #require(tokenCandidate)
-  overlay.reconcileEligibility([b], currentIDs: ids)
-  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: ids) == .hidden)
-  #expect(overlay.mode(for: b, baseVisible: false, eligible: true, currentIDs: ids) == .expanded)
-  overlay.reconcileEligibility([], currentIDs: ids)
-  let freshCandidate = overlay.beginPeek(ids: [a], eligibleIDs: ids, currentIDs: ids)
+  overlay.reconcilePeekEligibility([b], currentIDs: ids)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .hidden)
+  #expect(
+    overlay.mode(
+      for: b, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .expanded)
+  overlay.reconcilePeekEligibility([], currentIDs: ids)
+  let freshCandidate = overlay.beginPeek(ids: [a], peekEligibleIDs: ids, currentIDs: ids)
   let fresh = try #require(freshCandidate)
   overlay.endPeek(token)
-  #expect(overlay.mode(for: a, baseVisible: false, eligible: true, currentIDs: ids) == .expanded)
+  #expect(
+    overlay.mode(
+      for: a, baseVisible: false,
+      panelPresentationAllowed: true, peekEligible: true, currentIDs: ids) == .expanded)
+  overlay.endPeek(fresh)
+}
+
+@Test
+func peekEligibilityAndHardPresentationGateAreIndependent() throws {
+  let id = GlassID()
+  let ids: Set<GlassID> = [id]
+  var overlay = DesktopGlassTransientPresentation()
+  let collapsed = overlay.setCollapsed(true, for: id, currentIDs: ids)
+  #expect(collapsed)
+  let candidate = overlay.beginPeek(ids: ids, peekEligibleIDs: ids, currentIDs: ids)
+  let token = try #require(candidate)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: true, panelPresentationAllowed: true,
+      peekEligible: true, currentIDs: ids) == .expanded)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: true, panelPresentationAllowed: false,
+      peekEligible: true, currentIDs: ids) == .hidden)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: false, panelPresentationAllowed: false,
+      peekEligible: true, currentIDs: ids) == .hidden)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: false, panelPresentationAllowed: true,
+      peekEligible: false, currentIDs: ids) == .hidden)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: true, panelPresentationAllowed: true,
+      peekEligible: false, currentIDs: ids) == .collapsed)
+  overlay.reconcilePeekEligibility([], currentIDs: ids)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: false, panelPresentationAllowed: true,
+      peekEligible: true, currentIDs: ids) == .hidden)
+  let expanded = overlay.setCollapsed(false, for: id, currentIDs: ids)
+  #expect(expanded)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: true, panelPresentationAllowed: true,
+      peekEligible: false, currentIDs: ids) == .expanded)
+  overlay.endPeek(token)
+}
+
+@Test
+func explicitHardGateTransitionCancelsActivePeek() throws {
+  let id = GlassID()
+  let ids: Set<GlassID> = [id]
+  var overlay = DesktopGlassTransientPresentation()
+  let candidate = overlay.beginPeek(ids: ids, peekEligibleIDs: ids, currentIDs: ids)
+  let old = try #require(candidate)
+  overlay.cancelPeek()
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: false, panelPresentationAllowed: true,
+      peekEligible: true, currentIDs: ids) == .hidden)
+  let freshCandidate = overlay.beginPeek(ids: ids, peekEligibleIDs: ids, currentIDs: ids)
+  let fresh = try #require(freshCandidate)
+  overlay.endPeek(old)
+  #expect(
+    overlay.mode(
+      for: id, baseVisible: false, panelPresentationAllowed: true,
+      peekEligible: true, currentIDs: ids) == .expanded)
   overlay.endPeek(fresh)
 }
