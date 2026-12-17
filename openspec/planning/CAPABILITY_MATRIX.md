@@ -13,3 +13,6 @@
 ## Privacy・scope・結果
 Privacy Modeは画面表示のみでは不十分。自アプリの検索・VoiceOver・通知・preview・live snapshot/export等の対象fieldをmask/denyする共通projectionを利用する。すでに外部へ送った情報や外部アプリの画面を消去できるとは主張しない。初期Live layoutは対象ID、frame、lock、revision、topology、必要なavailabilityのみ（名称/path/Note/Git/Agent情報なし）。Privacy Mode中の新規外部read/exportとapplyは初期仕様で拒否、未消費approvalを失効。既存offline計画はユーザーが自ら提供したsnapshotだけ。
 Apply結果: rejected（commitなし）、committed_and_verified（actual一致）、committed_degraded（確定desiredあり、actual不一致）、unknown（確定可否不明）。承認消費/受領成功はcommit成功ではない。retryは新しい計画・新規承認が必要。すでにcommit境界を越えた要求は取り消しと成功を混同しない。
+
+## Radial Launcher
+RadialはGUI内の選択surfaceのみ。既存handoff/Workspace/検索/観測Use Caseと同一認可。hover・方向選択・外部観測イベントは実行権限ではない。新規CLI/MCP/live actionは追加しない。Privacy projectionと失効を既存契約に従わせ、任意shell・外部window操作・自動承認・原本変更を許可しない。

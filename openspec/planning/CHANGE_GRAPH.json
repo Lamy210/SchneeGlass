@@ -281,6 +281,158 @@
       ],
       "kind": "product",
       "state": "active"
+    },
+    {
+      "id": "add-radial-launcher-core",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "add-launcher-glass",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-radial-launcher-customization",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-core",
+          "requires": "completed"
+        },
+        {
+          "id": "introduce-typed-glass-schema",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-radial-launcher-gestures",
+      "priority": "P1",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-core",
+          "requires": "completed"
+        },
+        {
+          "id": "add-radial-launcher-customization",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-context-aware-radial-launcher",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-customization",
+          "requires": "completed"
+        },
+        {
+          "id": "add-cross-glass-search",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-developer-radial-actions",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-core",
+          "requires": "completed"
+        },
+        {
+          "id": "add-worktree-observation",
+          "requires": "completed"
+        },
+        {
+          "id": "add-spec-and-prompt-workflow",
+          "requires": "completed"
+        },
+        {
+          "id": "add-named-workspace-persistence",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-agent-radial-integration",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-core",
+          "requires": "completed"
+        },
+        {
+          "id": "add-agent-session-observation",
+          "requires": "completed"
+        },
+        {
+          "id": "add-agent-attention-inbox",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "add-radial-appearance-studio",
+      "priority": "P2",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-customization",
+          "requires": "completed"
+        },
+        {
+          "id": "extend-appearance-controls",
+          "requires": "completed"
+        }
+      ],
+      "kind": "product",
+      "state": "active"
+    },
+    {
+      "id": "evaluate-radial-plugin-sdk",
+      "priority": "P3",
+      "dependencies": [
+        {
+          "id": "add-radial-launcher-core",
+          "requires": "completed"
+        },
+        {
+          "id": "add-privacy-mode",
+          "requires": "completed"
+        }
+      ],
+      "kind": "poc",
+      "state": "active"
     }
   ]
 }

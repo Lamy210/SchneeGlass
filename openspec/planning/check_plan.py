@@ -177,6 +177,86 @@ def parse_matrix(text):
         matrix[cid] = (priority, deps)
     return matrix
 
+
+# The Radial extension catalog is separate from the immutable legacy inventory.
+RADIAL_CATALOG_MAP = {
+    "RADIAL-01": "add-radial-launcher-core",
+    "RADIAL-02": "add-radial-launcher-customization",
+    "RADIAL-03": "add-radial-launcher-gestures",
+    "RADIAL-04": "add-context-aware-radial-launcher",
+    "RADIAL-05": "add-developer-radial-actions",
+    "RADIAL-06": "add-agent-radial-integration",
+    "RADIAL-07": "add-radial-appearance-studio",
+    "RADIAL-08": "evaluate-radial-plugin-sdk",
+}
+
+def check_radial_catalog(text, graph, requirements):
+    rows = {}
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells == ["拡張ID", "機能", "状態", "Change", "Requirement"]:
+            continue
+        if len(cells) == 5 and all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+            continue
+        if len(cells) != 5:
+            raise ValueError("invalid radial catalog row: " + line)
+        fid, title, state, cid, rid = cells
+        if fid in rows or not title or state != "Proposed":
+            raise ValueError("invalid/duplicate radial catalog ID: " + fid)
+        rows[fid] = (cid, rid)
+    expected = {fid: (cid, cid.upper() + "-01") for fid, cid in RADIAL_CATALOG_MAP.items()}
+    if rows != expected:
+        raise ValueError("radial catalog ID/change/requirement mismatch")
+    active = {row["id"] for row in graph["changes"] if row["state"] == "active"}
+    radial_ids = {cid for cid in active if "radial" in cid.split("-")}
+    if radial_ids != set(RADIAL_CATALOG_MAP.values()):
+        raise ValueError("radial active change coverage mismatch")
+    if any(rid not in requirements for _, rid in rows.values()):
+        raise ValueError("radial catalog requirement missing")
+    by_change = {row["id"]: row for row in graph["changes"]}
+    required = {
+        "add-radial-launcher-core": {"add-launcher-glass", "add-privacy-mode"},
+        "add-radial-launcher-gestures": {"add-radial-launcher-core", "add-radial-launcher-customization"},
+        "add-radial-launcher-customization": {"add-radial-launcher-core", "introduce-typed-glass-schema"},
+        "add-context-aware-radial-launcher": {"add-radial-launcher-customization", "add-cross-glass-search", "add-privacy-mode"},
+        "add-developer-radial-actions": {"add-radial-launcher-core", "add-worktree-observation", "add-spec-and-prompt-workflow", "add-named-workspace-persistence", "add-privacy-mode"},
+        "add-agent-radial-integration": {"add-radial-launcher-core", "add-agent-session-observation", "add-agent-attention-inbox", "add-privacy-mode"},
+        "add-radial-appearance-studio": {"add-radial-launcher-customization", "extend-appearance-controls"},
+        "evaluate-radial-plugin-sdk": {"add-radial-launcher-core", "add-privacy-mode"},
+    }
+    for cid, deps in required.items():
+        row = by_change[cid]
+        actual = {d["id"] for d in row["dependencies"] if d["requires"] == "completed"}
+        if not deps <= actual:
+            raise ValueError("radial mandatory dependency missing: " + cid)
+    if by_change["evaluate-radial-plugin-sdk"]["kind"] != "poc":
+        raise ValueError("radial SDK must remain an evaluation")
+
+def self_test_radial(text, graph, requirements):
+    import copy
+    check_radial_catalog(text, graph, requirements)
+    first = next(line for line in text.splitlines() if line.startswith("| RADIAL-01 |"))
+    def reject(label, candidate, g=graph, reqs=requirements):
+        try:
+            check_radial_catalog(candidate, g, reqs)
+        except ValueError:
+            return
+        raise AssertionError("radial negative fixture unexpectedly passed: " + label)
+    reject("missing row", text.replace(first + "\n", ""))
+    reject("duplicate row", text + "\n" + first + "\n")
+    reject("incorrect requirement", text.replace("ADD-RADIAL-LAUNCHER-CORE-01", "ADD-RADIAL-LAUNCHER-CORE-99"))
+    reject("missing requirement", text, reqs=set(requirements) - {"ADD-RADIAL-LAUNCHER-CORE-01"})
+    bad = copy.deepcopy(graph)
+    row = next(r for r in bad["changes"] if r["id"] == "add-radial-launcher-gestures")
+    row["dependencies"] = [d for d in row["dependencies"] if d["id"] != "add-radial-launcher-customization"]
+    reject("missing gesture dependency", text, g=bad)
+    bad = copy.deepcopy(graph)
+    next(r for r in bad["changes"] if r["id"] == "evaluate-radial-plugin-sdk")["kind"] = "product"
+    reject("SDK promoted", text, g=bad)
+
+
 def load():
     graph = json.loads((PLAN / "CHANGE_GRAPH.json").read_text())
     active = {p.name for p in (ROOT / "changes").iterdir() if p.is_dir() and p.name != "archive"}
@@ -210,6 +290,8 @@ def load():
                 if not ss or any(not re.fullmatch(re.escape(rid) + r"-S\d{2}", s) for s in ss):
                     raise ValueError("bad scenario id " + rid)
                 scenarios.extend((rid, s) for s in ss)
+    radial_catalog = (PLAN / "RADIAL_FEATURE_CATALOG.md").read_text()
+    self_test_radial(radial_catalog, graph, seen_requirements)
     acceptance_text = (PLAN / "ACCEPTANCE_MATRIX.md").read_text()
     with_status = parse_acceptance(acceptance_text, include_status=True)
     check_evidence(with_status, json.loads((PLAN / "ACCEPTANCE_EVIDENCE.json").read_text()))
@@ -304,7 +386,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     self_test(data)
-    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; 9 graph/task negative controls + acceptance, evidence and dependency parser fixtures")
+    print(f"Plan consistency OK: {len(data[1])} changes, {len(data[2])} scenarios, {len(data[4])} legacy IDs; Radial catalog + 6 negative controls; 9 graph/task negative controls + acceptance, evidence and dependency parser fixtures")
     return 0
 
 if __name__ == "__main__":
