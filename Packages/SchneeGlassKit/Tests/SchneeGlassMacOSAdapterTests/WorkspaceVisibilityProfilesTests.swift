@@ -62,3 +62,32 @@ func visibilityProfilesRejectDuplicateAndOversizedMembership() throws {
     excessive.map(\.rawValue.uuidString), forKey: "desktopGlass.visibilityProfile.v1.3")
   #expect(store.load(.third) == nil)
 }
+
+@Test
+@MainActor
+func visibilityProfileNamesAreBoundedAndIndependentOfMembership() throws {
+  let suite = "VisibilityProfileNames-\(UUID().uuidString)"
+  let defaults = try #require(UserDefaults(suiteName: suite))
+  defer { defaults.removePersistentDomain(forName: suite) }
+  let store = WorkspaceVisibilityProfiles(defaults: defaults)
+  let id = GlassID()
+  #expect(store.save([id], to: .first))
+  #expect(store.name(.first) == nil)
+  #expect(store.setDisplayName(.first, to: "  開発  "))
+  #expect(!store.setDisplayName(.first, to: String(repeating: "a", count: 49)))
+  #expect(!store.setDisplayName(.first, to: "a\nb"))
+  #expect(!store.setDisplayName(.first, to: String(repeating: "開", count: 65)))
+  let restored = WorkspaceVisibilityProfiles(defaults: defaults)
+  #expect(restored.name(.first) == "開発")
+  #expect(restored.name(.second) == nil)
+  #expect(restored.load(.first) == [id])
+  #expect(restored.setDisplayName(.first, to: " "))
+  #expect(restored.name(.first) == nil)
+  #expect(restored.load(.first) == [id])
+  defaults.set("bad\nname", forKey: "desktopGlass.visibilityProfile.v1.name.2")
+  #expect(restored.name(.second) == nil)
+  defaults.set(42, forKey: "desktopGlass.visibilityProfile.v1.name.2")
+  #expect(restored.name(.second) == nil)
+  defaults.set(["invalid"], forKey: "desktopGlass.visibilityProfile.v1.name.3")
+  #expect(restored.name(.third) == nil)
+}

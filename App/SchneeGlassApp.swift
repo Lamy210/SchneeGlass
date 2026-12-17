@@ -182,11 +182,13 @@ private struct SchneeGlassMenuBarBootstrapContent: View {
 
 private struct SchneeGlassMenuBarContent: View {
   @Environment(\.locale) private var locale
+  @State private var profileNameRevision = 0
   let model: SchneeGlassWorkspaceModel
   let panelCoordinator: DesktopGlassPanelCoordinator
 
   var body: some View {
     let labels = GlassMenuLabels.make(for: model.glasses, locale: locale)
+    let _ = profileNameRevision
 
     Button(SchneeGlassMenuText.addGlass.resolve(locale: locale)) {
       Task {
@@ -229,41 +231,7 @@ private struct SchneeGlassMenuBarContent: View {
 
     Divider()
 
-    Menu(SchneeGlassMenuText.visibilityProfiles.resolve(locale: locale)) {
-      ForEach(WorkspaceVisibilityProfileSlot.allCases, id: \.rawValue) { slot in
-        Menu(
-          SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
-            + " " + String(slot.rawValue)
-        ) {
-          Button(SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)) {
-            let confirmation = NSAlert()
-            confirmation.messageText = SchneeGlassMenuText.saveVisibilityProfile.resolve(
-              locale: locale)
-            confirmation.informativeText = SchneeGlassMenuText.visibilityProfileDetail.resolve(
-              locale: locale)
-            confirmation.addButton(
-              withTitle: SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale))
-            confirmation.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
-            guard confirmation.runModal() == .alertFirstButtonReturn else {
-              return
-            }
-            if !panelCoordinator.saveVisibilityProfile(slot) {
-              presentResetFailure(
-                message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
-                locale: locale)
-            }
-          }
-          Button(SchneeGlassMenuText.restoreVisibilityProfile.resolve(locale: locale)) {
-            if !panelCoordinator.restoreVisibilityProfile(slot) {
-              presentResetFailure(
-                message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
-                locale: locale)
-            }
-          }
-        }
-      }
-    }
-    .disabled(!panelCoordinator.canChangeVisibilityProfile || model.glasses.isEmpty)
+    visibilityProfilesMenu
 
     Menu(SchneeGlassMenuText.arrangeGlasses.resolve(locale: locale)) {
       Button(SchneeGlassMenuText.arrangeGrid.resolve(locale: locale)) {
@@ -310,6 +278,84 @@ private struct SchneeGlassMenuBarContent: View {
     Button(SchneeGlassMenuText.quit.resolve(locale: locale)) {
       NSApplication.shared.terminate(nil)
     }
+  }
+
+  private var visibilityProfilesMenu: some View {
+    Menu(SchneeGlassMenuText.visibilityProfiles.resolve(locale: locale)) {
+      ForEach(WorkspaceVisibilityProfileSlot.allCases, id: \.rawValue) { slot in
+        visibilityProfileMenu(slot)
+      }
+    }
+    .disabled(!panelCoordinator.canChangeVisibilityProfile || model.glasses.isEmpty)
+  }
+
+  private func visibilityProfileMenu(_ slot: WorkspaceVisibilityProfileSlot) -> some View {
+    Menu(visibilityProfileTitle(slot)) {
+      Button(SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)) {
+        requestSaveVisibilityProfile(slot)
+      }
+      Button(SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale)) {
+        requestRenameVisibilityProfile(slot)
+      }
+      Button(SchneeGlassMenuText.restoreVisibilityProfile.resolve(locale: locale)) {
+        if !panelCoordinator.restoreVisibilityProfile(slot) {
+          presentVisibilityProfileFailure()
+        }
+      }
+    }
+  }
+
+  private func visibilityProfileTitle(_ slot: WorkspaceVisibilityProfileSlot) -> String {
+    let prefix = SchneeGlassMenuText.visibilityProfileSlot.resolve(locale: locale)
+    let numbered = prefix + " " + String(slot.rawValue)
+    guard let name = panelCoordinator.visibilityProfileName(slot) else {
+      return numbered
+    }
+    return numbered + " — " + name
+  }
+
+  private func requestSaveVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot) {
+    let confirmation = NSAlert()
+    confirmation.messageText = SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale)
+    confirmation.informativeText = SchneeGlassMenuText.visibilityProfileDetail.resolve(
+      locale: locale)
+    confirmation.addButton(
+      withTitle: SchneeGlassMenuText.saveVisibilityProfile.resolve(locale: locale))
+    confirmation.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+    guard confirmation.runModal() == .alertFirstButtonReturn else {
+      return
+    }
+    if !panelCoordinator.saveVisibilityProfile(slot) {
+      presentVisibilityProfileFailure()
+    }
+  }
+
+  private func requestRenameVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot) {
+    let alert = NSAlert()
+    alert.messageText = SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale)
+    alert.informativeText = SchneeGlassMenuText.visibilityProfileNameDetail.resolve(locale: locale)
+    let field = NSTextField(string: panelCoordinator.visibilityProfileName(slot) ?? "")
+    field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+    field.setAccessibilityLabel(
+      SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale))
+    alert.accessoryView = field
+    alert.window.initialFirstResponder = field
+    alert.addButton(withTitle: SchneeGlassMenuText.renameVisibilityProfile.resolve(locale: locale))
+    alert.addButton(withTitle: SchneeGlassMenuText.cancel.resolve(locale: locale))
+    guard alert.runModal() == .alertFirstButtonReturn else {
+      return
+    }
+    if panelCoordinator.renameVisibilityProfile(slot, to: field.stringValue) {
+      profileNameRevision &+= 1
+    } else {
+      presentVisibilityProfileFailure()
+    }
+  }
+
+  private func presentVisibilityProfileFailure() {
+    presentResetFailure(
+      message: SchneeGlassMenuText.visibilityProfileUnavailable.resolve(locale: locale),
+      locale: locale)
   }
 }
 

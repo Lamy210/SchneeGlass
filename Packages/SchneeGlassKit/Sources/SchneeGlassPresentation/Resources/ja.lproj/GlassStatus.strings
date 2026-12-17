@@ -387,3 +387,5 @@
 "workspaceLayoutSplit" = "分割";
 "workspacePrimaryGlass" = "メインGlass";
 "workspaceSecondaryGlass" = "サブGlass";
+"menuRenameVisibilityProfile" = "プロファイル名を変更";
+"menuVisibilityProfileNameDetail" = "48文字・UTF-8で192バイト以内で指定してください。空欄で番号付きの名前に戻ります。";

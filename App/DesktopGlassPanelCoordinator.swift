@@ -431,6 +431,17 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       && model.glasses.allSatisfy { $0.interactionState == .idle }
   }
 
+  func visibilityProfileName(_ slot: WorkspaceVisibilityProfileSlot) -> String? {
+    visibilityProfiles.name(slot)
+  }
+
+  func renameVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot, to name: String) -> Bool {
+    guard canChangeVisibilityProfile else {
+      return false
+    }
+    return visibilityProfiles.setDisplayName(slot, to: name)
+  }
+
   func saveVisibilityProfile(_ slot: WorkspaceVisibilityProfileSlot) -> Bool {
     guard canChangeVisibilityProfile else {
       return false

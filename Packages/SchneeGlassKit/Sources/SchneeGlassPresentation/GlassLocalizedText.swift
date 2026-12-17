@@ -240,6 +240,8 @@ enum GlassLocalizedText: String, CaseIterable {
   case menuLayoutUnavailable
   case menuVisibilityProfiles
   case menuVisibilityProfileSlot
+  case menuRenameVisibilityProfile
+  case menuVisibilityProfileNameDetail
   case menuSaveVisibilityProfile
   case menuRestoreVisibilityProfile
   case menuVisibilityProfileDetail
@@ -584,6 +586,8 @@ public enum SchneeGlassCopyRecoveryText: CaseIterable {
 public enum SchneeGlassMenuText: CaseIterable {
   case visibilityProfiles
   case visibilityProfileSlot
+  case renameVisibilityProfile
+  case visibilityProfileNameDetail
   case saveVisibilityProfile
   case restoreVisibilityProfile
   case visibilityProfileDetail
@@ -657,6 +661,10 @@ public enum SchneeGlassMenuText: CaseIterable {
       key = .menuVisibilityProfiles
     case .visibilityProfileSlot:
       key = .menuVisibilityProfileSlot
+    case .renameVisibilityProfile:
+      key = .menuRenameVisibilityProfile
+    case .visibilityProfileNameDetail:
+      key = .menuVisibilityProfileNameDetail
     case .saveVisibilityProfile:
       key = .menuSaveVisibilityProfile
     case .restoreVisibilityProfile:
