@@ -387,3 +387,10 @@
 "workspaceLayoutSplit" = "分割";
 "workspacePrimaryGlass" = "メインGlass";
 "workspaceSecondaryGlass" = "サブGlass";
+"panelThemePreset" = "外観プリセット";
+"panelThemeCustom" = "カスタム";
+"panelThemeFrost" = "すりガラス";
+"panelThemeAurora" = "オーロラ";
+"panelThemeMidnight" = "ミッドナイト";
+"panelThemeRose" = "ローズ";
+"panelThemeSolid" = "不透明な単色";

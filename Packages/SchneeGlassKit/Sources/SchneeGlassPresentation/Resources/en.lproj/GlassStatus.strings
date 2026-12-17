@@ -387,3 +387,10 @@
 "workspaceLayoutSplit" = "Split";
 "workspacePrimaryGlass" = "Primary Glass";
 "workspaceSecondaryGlass" = "Secondary Glass";
+"panelThemePreset" = "Appearance preset";
+"panelThemeCustom" = "Custom";
+"panelThemeFrost" = "Frosted";
+"panelThemeAurora" = "Aurora";
+"panelThemeMidnight" = "Midnight";
+"panelThemeRose" = "Rose";
+"panelThemeSolid" = "Opaque solid";
