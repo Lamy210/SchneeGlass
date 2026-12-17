@@ -2,13 +2,55 @@ import FileDomain
 import Foundation
 import SchneeGlassDomain
 
+/// Runtime-only observation correlation. Never serialize or use it to grant access.
+fileprivate struct CrossGlassSearchRootBinding: Hashable, Sendable {
+  enum Proof: Hashable, Sendable {
+    case runtime(RuntimeDirectoryIdentity)
+    case legacy(ResourceFingerprint)
+  }
+
+  let accessID: UUID
+  let proof: Proof
+}
+
+/// The Application session owner must construct this from the exact current snapshot
+/// successfully read using the associated live handle, not from independent UI values.
 public struct CrossGlassSearchSource: Sendable {
   public let glassID: GlassID
   public let snapshot: FolderSnapshot
+  fileprivate let rootBinding: CrossGlassSearchRootBinding?
 
-  public init(glassID: GlassID, snapshot: FolderSnapshot) {
-    self.glassID = glassID
+  init(access: FolderAccessHandle, snapshot: FolderSnapshot) {
+    self.glassID = access.glassID
     self.snapshot = snapshot
+    self.rootBinding = Self.bind(access, to: snapshot.folderIdentity)
+  }
+
+  private static func bind(
+    _ access: FolderAccessHandle, to folder: FolderIdentity
+  ) -> CrossGlassSearchRootBinding? {
+    guard access.url.isFileURL, folder.standardizedURL.isFileURL,
+      access.url.standardizedFileURL == folder.standardizedURL
+    else {
+      return nil
+    }
+    if let runtime = access.runtimeDirectoryIdentity {
+      // The native POSIX-backed reader validates the acquired identity before and
+      // after enumeration and deliberately omits Foundation's root resource ID.
+      guard folder.resourceIdentifier == nil else {
+        return nil
+      }
+      return CrossGlassSearchRootBinding(accessID: access.id, proof: .runtime(runtime))
+    }
+    // Legacy reads must prove continuity to the acquired fingerprint. Stable
+    // observations without an expected root identifier are insufficient here.
+    guard let fingerprint = access.fingerprint,
+      let identifier = fingerprint.resourceIdentifier, !identifier.isEmpty,
+      folder.resourceIdentifier == identifier
+    else {
+      return nil
+    }
+    return CrossGlassSearchRootBinding(accessID: access.id, proof: .legacy(fingerprint))
   }
 }
 
@@ -20,6 +62,7 @@ public struct CrossGlassSearchHit: Hashable, Sendable {
   public let displayName: String
   public let generation: UInt64
   public let observedAt: Date
+  fileprivate let rootBinding: CrossGlassSearchRootBinding
 }
 
 public struct CrossGlassSearchResult: Sendable {
@@ -34,8 +77,8 @@ public enum CrossGlassSearchError: Error, Equatable, Sendable {
   case snapshotLimitExceeded(GlassID)
 }
 
-/// Pure, local snapshot filtering. A caller supplies authoritative current snapshots and
-/// authorization. This type never opens a file, obtains a scope, or performs a recursive scan.
+/// Pure local snapshot filtering. A caller supplies current session-owned observations,
+/// explicit privacy state and authorization. Never opens files or obtains scope.
 public enum CrossGlassSearch {
   public static let maximumSources = 64
   public static let maximumItemsPerSource = 500
@@ -44,7 +87,7 @@ public enum CrossGlassSearch {
 
   public static func search(
     _ sources: [CrossGlassSearchSource], query: String, authorizedIDs: Set<GlassID>,
-    privacyMode: Bool = false
+    privacyMode: Bool
   ) throws -> CrossGlassSearchResult {
     // Fail closed for privacy. Do not return counts or source availability.
     guard !privacyMode else {
@@ -53,6 +96,7 @@ public enum CrossGlassSearch {
     guard query.utf8.count <= maximumQueryBytes else {
       throw CrossGlassSearchError.invalidQuery
     }
+    // A total input admission bound; the trusted caller must prefilter authorized sources.
     guard sources.count <= maximumSources else {
       throw CrossGlassSearchError.tooManySources
     }
@@ -72,7 +116,7 @@ public enum CrossGlassSearch {
         throw CrossGlassSearchError.snapshotLimitExceeded(source.glassID)
       }
       partial = partial || snapshot.isTruncated
-      guard valid(snapshot.folderIdentity) else {
+      guard let rootBinding = source.rootBinding else {
         partial = true
         continue
       }
@@ -102,23 +146,26 @@ public enum CrossGlassSearch {
           CrossGlassSearchHit(
             glassID: source.glassID, folderIdentity: snapshot.folderIdentity,
             itemIdentity: item.id, displayName: item.displayName,
-            generation: snapshot.generation, observedAt: snapshot.observedAt))
+            generation: snapshot.generation, observedAt: snapshot.observedAt,
+            rootBinding: rootBinding))
       }
     }
     return CrossGlassSearchResult(hits: hits, isPartial: partial)
   }
 
   /// Recheck the exact observation in a newly supplied current snapshot. A caller
-  /// must still use the existing live identity and security-scope checks before opening.
+  /// must implement an explicit authorized live root/item/session recheck before opening.
+  /// The existing URL-only open action is not that recheck.
   public static func currentItem(
     for hit: CrossGlassSearchHit, source: CrossGlassSearchSource,
-    authorizedIDs: Set<GlassID>, privacyMode: Bool = false
+    authorizedIDs: Set<GlassID>, privacyMode: Bool
   ) -> GlassItem? {
     let snapshot = source.snapshot
     guard !privacyMode, authorizedIDs.contains(source.glassID),
       hit.glassID == source.glassID, hit.folderIdentity == snapshot.folderIdentity,
       hit.generation == snapshot.generation, hit.observedAt == snapshot.observedAt,
-      snapshot.items.count <= maximumItemsPerSource, valid(snapshot.folderIdentity)
+      snapshot.items.count <= maximumItemsPerSource,
+      let rootBinding = source.rootBinding, hit.rootBinding == rootBinding
     else {
       return nil
     }
@@ -132,10 +179,6 @@ public enum CrossGlassSearch {
       return nil
     }
     return item
-  }
-
-  private static func valid(_ folder: FolderIdentity) -> Bool {
-    folder.standardizedURL.isFileURL && folder.resourceIdentifier?.isEmpty == false
   }
 
   private static func valid(_ item: GlassItem, in folder: FolderIdentity) -> Bool {
