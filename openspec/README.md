@@ -19,3 +19,5 @@
 CLI v2.1.1、`openspec validate --all --strict`。CIは固定digestのstandalone binaryを使用。未実行の製品検証は未完了。既存P0公開条件 #519/#547/#520/#561/#589 は変更しない。
 
 追加: [実行契約](planning/EXECUTION_CONTRACT.md) / [機械可読依存グラフ](planning/CHANGE_GRAPH.json) / [旧要件移行](planning/REQUIREMENT_MIGRATION.md) / [再レビュー結果](planning/SECOND_REVIEW.md)。公式strict検証に加え、計画整合性guardを実行する。
+
+[部分実装・検証証跡](planning/INTEGRATION_EVIDENCE.md) を参照。提案のmain統合を製品機能の完了やowner承認と混同しない。
