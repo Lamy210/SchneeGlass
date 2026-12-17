@@ -52,7 +52,9 @@ public struct RadialLauncherSelectionState: Sendable {
 
   /// Record only a physical selection; nil represents the dead zone or no hit.
   /// An unavailable slot clears the previous selection instead of snapping.
-  /// Delivery order within a revision belongs to the serialized coordinator.
+  /// Returns true for a current enabled slot or nil. An unavailable current slot
+  /// returns false and clears; a stale token returns false and preserves the state.
+  /// Neither result authorizes dispatch. Delivery order belongs to the coordinator.
   @discardableResult
   public mutating func select(_ slot: Int?, in token: PresentationToken) -> Bool {
     guard let current = presentation, current.token == token else {

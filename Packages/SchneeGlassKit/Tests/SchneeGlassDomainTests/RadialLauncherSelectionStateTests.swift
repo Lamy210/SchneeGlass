@@ -47,16 +47,24 @@ func radialSelectionRevisionInvalidatesEvenWhenSlotSetIsUnchanged() throws {
   let fresh = try #require(replacement)
   #expect(fresh != old)
   #expect(state.presentation?.selectedSlot == nil)
-  let staleSelection = state.select(7, in: old)
-  #expect(!staleSelection)
-  let staleCancel = state.cancel(old)
-  #expect(!staleCancel)
-  let staleReplacement = state.replaceProjection(for: old, enabledSlots: [8])
-  #expect(staleReplacement == nil)
   let freshSelection = state.select(7, in: fresh)
   #expect(freshSelection)
-  #expect(state.presentation?.token == fresh)
-  #expect(state.presentation?.selectedSlot == 7)
+  let before = try #require(state.presentation)
+  let staleSlots: [Int?] = [0, 8, nil]
+  for slot in staleSlots {
+    let staleSelection = state.select(slot, in: old)
+    #expect(!staleSelection)
+    #expect(state.presentation == before)
+  }
+  let staleProjections: [Set<Int>] = [[0], [8]]
+  for slots in staleProjections {
+    let staleReplacement = state.replaceProjection(for: old, enabledSlots: slots)
+    #expect(staleReplacement == nil)
+    #expect(state.presentation == before)
+  }
+  let staleCancel = state.cancel(old)
+  #expect(!staleCancel)
+  #expect(state.presentation == before)
 }
 
 @Test
@@ -72,12 +80,24 @@ func radialSelectionClosedSessionCannotAffectReopenedSession() throws {
   let replacement = state.present(enabledSlots: [0])
   let fresh = try #require(replacement)
   #expect(fresh != old)
+  let selected = state.select(0, in: fresh)
+  #expect(selected)
+  let before = try #require(state.presentation)
+  let staleSlots: [Int?] = [0, 8, nil]
+  for slot in staleSlots {
+    let staleSelection = state.select(slot, in: old)
+    #expect(!staleSelection)
+    #expect(state.presentation == before)
+  }
+  let staleProjections: [Set<Int>] = [[7], [8]]
+  for slots in staleProjections {
+    let staleProjection = state.replaceProjection(for: old, enabledSlots: slots)
+    #expect(staleProjection == nil)
+    #expect(state.presentation == before)
+  }
   let staleCancel = state.cancel(old)
   #expect(!staleCancel)
-  let staleProjection = state.replaceProjection(for: old, enabledSlots: [7])
-  #expect(staleProjection == nil)
-  #expect(state.presentation?.token == fresh)
-  #expect(state.presentation?.selectedSlot == nil)
+  #expect(state.presentation == before)
 }
 
 @Test
