@@ -3,7 +3,7 @@ import Foundation
 import SchneeGlassDomain
 
 /// Runtime-only observation correlation. Never serialize or use it to grant access.
-fileprivate struct CrossGlassSearchRootBinding: Hashable, Sendable {
+private struct CrossGlassSearchRootBinding: Hashable, Sendable {
   enum Proof: Hashable, Sendable {
     case runtime(RuntimeDirectoryIdentity)
     case legacy(ResourceFingerprint)
