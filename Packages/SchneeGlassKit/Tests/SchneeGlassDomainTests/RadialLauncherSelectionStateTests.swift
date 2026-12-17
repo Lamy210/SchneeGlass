@@ -118,3 +118,35 @@ func radialSelectionAuthoritativeInvalidationDropsProjectionAndSelection() throw
   #expect(state.presentation?.enabledSlots.isEmpty == true)
   #expect(state.presentation?.selectedSlot == nil)
 }
+
+@Test
+func radialSelectionAndGeometryUseSamePhysicalSlots() throws {
+  let display = GlassLayoutDisplay(x: 0, y: 0, width: 400, height: 400)
+  let center = RadialLauncherPoint(x: 200, y: 200)
+  let layout = try RadialLauncherGeometryPlanner.plan(anchor: center, display: display)
+  guard case .ring(let geometry) = layout else {
+    Issue.record("Expected ring geometry")
+    return
+  }
+  var state = RadialLauncherSelectionState()
+  let candidate = state.present(enabledSlots: [0])
+  let old = try #require(candidate)
+  let first = try #require(state.presentation)
+  let point = RadialLauncherPoint(x: 200, y: 260)
+  let hit = try RadialLauncherGeometryPlanner.selectedSlot(
+    at: point, geometry: geometry, enabledSlots: first.enabledSlots)
+  #expect(hit == 0)
+  let selected = state.select(hit, in: old)
+  #expect(selected)
+  let replacement = state.replaceProjection(for: old, enabledSlots: [1])
+  let fresh = try #require(replacement)
+  let stale = state.select(hit, in: old)
+  #expect(!stale)
+  let current = try #require(state.presentation)
+  let unavailable = try RadialLauncherGeometryPlanner.selectedSlot(
+    at: point, geometry: geometry, enabledSlots: current.enabledSlots)
+  #expect(unavailable == nil)
+  let cleared = state.select(unavailable, in: fresh)
+  #expect(cleared)
+  #expect(state.presentation?.selectedSlot == nil)
+}

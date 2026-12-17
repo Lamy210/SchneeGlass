@@ -16,7 +16,6 @@ public struct RadialLauncherSelectionState: Sendable {
     public let selectedSlot: Int?
   }
 
-  private static let slotCount = 8
   public private(set) var presentation: Presentation?
 
   public init() {}
@@ -83,6 +82,7 @@ public struct RadialLauncherSelectionState: Sendable {
   }
 
   private static func valid(_ slots: Set<Int>) -> Bool {
-    slots.count <= slotCount && slots.allSatisfy { (0..<slotCount).contains($0) }
+    let count = RadialLauncherGeometryPlanner.slotCount
+    return slots.count <= count && slots.allSatisfy { (0..<count).contains($0) }
   }
 }
