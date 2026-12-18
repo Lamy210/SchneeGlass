@@ -30,6 +30,8 @@ private struct DesktopGlassWindowControls: View {
   let onSetMaterial: @MainActor (GlassBackgroundMaterial) -> Void
   let onEditAppearance: @MainActor () -> Void
   let hasSessionWallpaper: Bool
+  let wallpaperScaling: GlassWallpaperScaling
+  let onSetWallpaperScaling: @MainActor (GlassWallpaperScaling) -> Void
   let onChooseWallpaper: @MainActor () -> Void
   let onClearWallpaper: @MainActor () -> Void
   let onToggleCompactFileTiles: @MainActor () -> Void
@@ -167,6 +169,17 @@ private struct DesktopGlassWindowControls: View {
           Label(text(.chooseSessionWallpaper), systemImage: "photo")
         }
         if hasSessionWallpaper {
+          Menu(text(.wallpaperScaling)) {
+            ForEach(GlassWallpaperScaling.allCases, id: \.self) { scaling in
+              Button {
+                onSetWallpaperScaling(scaling)
+              } label: {
+                Label(
+                  text(scaling == .fit ? .wallpaperFit : .wallpaperFill),
+                  systemImage: wallpaperScaling == scaling ? "checkmark" : "circle")
+              }
+            }
+          }
           Button(action: onClearWallpaper) {
             Label(text(.clearSessionWallpaper), systemImage: "photo.badge.minus")
           }
@@ -933,6 +946,10 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       },
       hasSessionWallpaper: sessionWallpapers[glassID] != nil
         || windowPreferences.wallpaperAssetID(for: glassID) != nil,
+      wallpaperScaling: windowPreferences.wallpaperScaling(for: glassID),
+      onSetWallpaperScaling: { [weak self] scaling in
+        self?.setWallpaperScaling(scaling, for: glassID)
+      },
       onChooseWallpaper: { [weak self] in
         Task { @MainActor in
           await self?.chooseSessionWallpaper(glassID: glassID)
@@ -1017,6 +1034,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       backgroundMaterial: previewMaterial ?? windowPreferences.backgroundMaterial(for: glassID),
       backgroundOpacity: (previewOpacity ?? windowPreferences.opacityPreset(for: glassID)).rawValue,
       wallpaperImage: previewMaterial == nil ? displayedWallpaper(for: glassID) : nil,
+      wallpaperScaling: windowPreferences.wallpaperScaling(for: glassID),
       persistedDisplayMode: windowPreferences.usesListDisplay(for: glassID) ? .list : .grid,
       onDisplayModeChange: { [weak self] mode in
         self?.setFileDisplayMode(mode, for: glassID)
@@ -1221,6 +1239,21 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
       return draftWallpaper.image
     }
     return sessionWallpapers[id]
+  }
+
+  private func setWallpaperScaling(_ scaling: GlassWallpaperScaling, for glassID: GlassID) {
+    guard !isStopped, !isTerminationFlushStarted, !isImportingWallpaper,
+      model.canMutateConfiguration,
+      let panel = panels[glassID]?.panel,
+      let entry = model.glasses.first(where: { $0.id == glassID }),
+      case .idle = entry.interactionState,
+      sessionWallpapers[glassID] != nil || windowPreferences.wallpaperAssetID(for: glassID) != nil
+    else {
+      return
+    }
+    windowPreferences.setWallpaperScaling(scaling, for: glassID)
+    refreshDesktopGlassContent(for: panel)
+    configureWindowControlsAccessory(for: panel, entry: entry)
   }
 
   private func clearSessionWallpaper(glassID: GlassID) {
@@ -1499,6 +1532,7 @@ final class DesktopGlassPanelCoordinator: NSObject, NSWindowDelegate {
     sessionWallpapers[glassID] = nil
     attemptedWallpaperRestores[glassID] = nil
     windowPreferences.setWallpaperAssetID(nil, for: glassID)
+    windowPreferences.setWallpaperScaling(.fill, for: glassID)
     windowPreferences.removeCompactFileTiles(for: glassID)
     windowPreferences.removeFileSortPreference(for: glassID)
     windowPreferences.removeFoldersFirst(for: glassID)

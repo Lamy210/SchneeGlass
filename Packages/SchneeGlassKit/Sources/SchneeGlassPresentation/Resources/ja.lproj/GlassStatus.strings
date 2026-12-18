@@ -387,3 +387,6 @@
 "workspaceLayoutSplit" = "分割";
 "workspacePrimaryGlass" = "メインGlass";
 "workspaceSecondaryGlass" = "サブGlass";
+"panelWallpaperScaling" = "壁紙の表示方法";
+"panelWallpaperFit" = "画像全体を表示";
+"panelWallpaperFill" = "背景全体に合わせる";
