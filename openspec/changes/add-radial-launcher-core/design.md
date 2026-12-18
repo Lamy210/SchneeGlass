@@ -18,3 +18,7 @@ NSPanel候補とSwiftUI描画を分離。global logical pointと画面visible fr
 
 ## 規範的追加契約
 [共通契約](../../planning/RADIAL_LAUNCHER_CONTRACT.md)を状態、認可、Action Catalog、座標の正本とする。既存Catalogの実装済みを前提としない。Coreは固定単層Ringのみ。内部view/外部handoff/Workspaceを型別dispatchし、存在しないUse CaseはUnavailable。新しい許可を発行しない。
+
+## 純粋選択状態モデル（先行実装）
+RadialLauncherSelectionState は固定8 slotの単一presentation revisionと物理選択だけを保持する。開始時は未選択、重複openは拒否し、disabled/空/範囲外slotは旧選択を解除する。revision更新は同一slot集合でも選択を失効し、古いtokenは選択・再投影・closeに使えない。不正な現行projection更新はclose、旧callbackの不正更新は現行に影響しない。権威ownerによるinvalidateはprojectionを破棄し、再開には明示的な新sessionを要する。
+この値はActionKey・authority generation・Privacy epoch・確定/再検証・dispatchを所有せず権限にならない。native coordinatorは単一instanceと入力順序を直列管理し、実際のPrivacy/失効/focus等の遷移でinvalidate、monitorと全表示surfaceを解放・再検証する。Geometry PlannerのslotCountを共有し、同じ物理slot集合によるhit test/選択と旧revision拒否を合成fixtureで検証する。native描画との接続・実行境界・native QA・owner GOは後続。S01/S04/S05/S07/S14の純粋fixture部分のみで、製品scenarioは全NOT RUN。
